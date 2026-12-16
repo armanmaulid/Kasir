@@ -1,0 +1,55 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+// Pembungkus modal: role dialog, fokus awal, focus trap, Escape, dan klik overlay untuk menutup.
+export default function Modal({ onClose, label, wide = false, as: Tag = 'div', onSubmit, boxClassName = '', children }) {
+  const ref = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const prev = document.activeElement;
+    const el = ref.current;
+    const focusables = () => [...el.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])')]
+      .filter((x) => x.offsetParent !== null);
+    const first = focusables()[0];
+    try { (first || el).focus(); } catch {}
+
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRef.current?.();
+      } else if (e.key === 'Tab') {
+        const f = focusables();
+        if (!f.length) return;
+        const firstEl = f[0];
+        const lastEl = f[f.length - 1];
+        if (!el.contains(document.activeElement)) { e.preventDefault(); firstEl.focus(); }
+        else if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      try { prev?.focus?.(); } catch {}
+    };
+  }, []);
+
+  return (
+    <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) closeRef.current?.(); }}>
+      <Tag
+        className={'box' + (wide ? ' wide' : '') + (boxClassName ? ' ' + boxClassName : '')}
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        onSubmit={onSubmit}
+      >
+        {children}
+      </Tag>
+    </div>
+  );
+}

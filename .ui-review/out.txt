@@ -1,0 +1,172 @@
+HOME TEXT: MULIA STORE
+Rabu, 16 Desember
+Riwayat & Rekap
+Info Toko
+PIN diperlukan
+Tambah Barang
+Satuan bebas: pilih dari saran atau ketik sendiri, mis. kabba, karung, ikat.
++ Tambah ke Daftar
+Daftar Barang
+Belum ada barang
+Paket / Set Barang
++ Buat Paket
+Belum ada paket. Contoh: Paket Bumbu Dapur berisi beberapa barang dengan satu harga.
+Keranjang
+Keranjang kosong
+TOTAL BAYAR
+Rp 0
+UANG DITERIMA (NOMINAL)
+Rp
+Uang Pas
+Rp 20.000
+Rp 50.000
+Rp 100.000
+KEMBALIAN
+Rp 0
+Checkout
+Kosongkan
+Penjualan Hari Ini
+Riwayat & rekap →
+Belum ada transaksi
+
+== home-desktop ==
+{
+  "overflowX": false,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "smallTargets": [
+    "button.sm \"+ Buat Paket\" 93x27",
+    "button.sm.ghost \"Uang Pas\" 73x27",
+    "button.sm.ghost \"Rp 20.000\" 77x27",
+    "button.sm.ghost \"Rp 50.000\" 77x27",
+    "button.sm.ghost \"Rp 100.000\" 82x27",
+    "a.linkbtn \"Riwayat & rekap →\" 125x19"
+  ],
+  "unlabeled": [],
+  "tinyText": []
+}
+
+== settings-modal-desktop ==
+{
+  "overflowX": false,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "smallTargets": [
+    "button.sm \"+ Buat Paket\" 93x27",
+    "button.sm.ghost \"Uang Pas\" 73x27",
+    "button.sm.ghost \"Rp 20.000\" 77x27",
+    "button.sm.ghost \"Rp 50.000\" 77x27",
+    "button.sm.ghost \"Rp 100.000\" 82x27",
+    "a.linkbtn \"Riwayat & rekap →\" 125x19"
+  ],
+  "unlabeled": [],
+  "tinyText": []
+}
+
+== bundle-modal-desktop ==
+{
+  "overflowX": false,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "smallTargets": [
+    "button.sm \"+ Buat Paket\" 93x27",
+    "button.sm.ghost \"Uang Pas\" 73x27",
+    "button.sm.ghost \"Rp 20.000\" 77x27",
+    "button.sm.ghost \"Rp 50.000\" 77x27",
+    "button.sm.ghost \"Rp 100.000\" 82x27",
+    "a.linkbtn \"Riwayat & rekap →\" 125x19",
+    "button.sm.danger \"✕\" 29x27",
+    "button.sm.ghost \"+ Tambah isi\" 93x27"
+  ],
+  "unlabeled": [
+    "<select><option value=\"\">Pilih barang...</option></select>"
+  ],
+  "tinyText": []
+}
+ADD BUTTONS: 0
+DESKTOP LOGS: [
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[dialog:prompt] Masukkan PIN kasir:",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+]
+
+== home-mobile ==
+{
+  "overflowX": false,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "smallTargets": [
+    "button.sm \"+ Buat Paket\" 93x27",
+    "button.sm.ghost \"Uang Pas\" 73x27",
+    "button.sm.ghost \"Rp 20.000\" 77x27",
+    "button.sm.ghost \"Rp 50.000\" 77x27",
+    "button.sm.ghost \"Rp 100.000\" 82x27",
+    "a.linkbtn \"Riwayat & rekap →\" 125x19"
+  ],
+  "unlabeled": [],
+  "tinyText": []
+}
+MOBILE LOGS: [
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[dialog:prompt] Masukkan PIN kasir:",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+]
+RIWAYAT TEXT: MULIA STORE
+Riwayat & Rekap Penjualan
+← Kembali ke Kasir
+PIN diperlukan
+Harian
+Mingguan
+Bulanan
+Tahunan
+TOTAL OMZET
+Rp 0
+TRANSAKSI
+0
+RATA-RATA / TRANSAKSI
+Rp 0
+Ringkasan di atas untuk semua periode yang tampil: 31 hari terakhir yang ada penjualan.
+Belum ada penjualan
+
+== riwayat-desktop ==
+{
+  "overflowX": false,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "smallTargets": [],
+  "unlabeled": [],
+  "tinyText": []
+}
+
+== riwayat-desktop ==
+{
+  "overflowX": false,
+  "scrollWidth": 1440,
+  "innerWidth": 1440,
+  "smallTargets": [],
+  "unlabeled": [],
+  "tinyText": []
+}
+
+== riwayat-mobile ==
+{
+  "overflowX": false,
+  "scrollWidth": 390,
+  "innerWidth": 390,
+  "smallTargets": [],
+  "unlabeled": [],
+  "tinyText": []
+}
+RIWAYAT LOGS: [
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[dialog:prompt] Masukkan PIN kasir:",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+] [
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "[dialog:prompt] Masukkan PIN kasir:",
+  "[error] Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+]

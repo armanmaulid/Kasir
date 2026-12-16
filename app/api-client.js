@@ -1,0 +1,60 @@
+// Pembungkus fetch: sesi login disimpan di cookie HttpOnly (dikirim otomatis oleh browser).
+// Saat server menjawab 401, beri tahu halaman lewat event 'kasir:locked' agar layar login tampil.
+export async function api(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      cache: 'no-store'
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server.');
+  }
+  if (res.status === 401) {
+    const err = new Error('Sesi berakhir. Silakan masuk lagi.');
+    err.authRequired = true;
+    try { window.dispatchEvent(new Event('kasir:locked')); } catch {}
+    throw err;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan');
+  return data;
+}
+
+export async function login(email, password) {
+  let res;
+  try {
+    res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+      cache: 'no-store'
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Gagal masuk.');
+  return data;
+}
+
+export async function logout() {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store'
+    });
+  } catch {}
+}
+
+export async function fetchSession() {
+  try {
+    const res = await fetch('/api/auth/session', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
