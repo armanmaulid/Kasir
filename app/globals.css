@@ -534,6 +534,31 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
   .manage-btns { grid-column: 1 / -1; justify-content: flex-end; }
 }
 
+/* ---------- Pengguna, pesanan, toko online ---------- */
+.check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; }
+.check input { width: auto; }
+.topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+.stack-item { margin-top: 14px; }
+.row-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.row-line small { display: block; color: var(--muted); }
+.row-line .right { text-align: right; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.row-actions a { text-decoration: none; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 14px 0; align-items: start; }
+.shop { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
+.shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.shop-head h1 { margin: 0; font-size: 22px; }
+.shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 14px 0; }
+.shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar-actions { width: 100%; flex-wrap: nowrap; justify-content: space-between; }
+}
+
 @media print {
   body * { visibility: hidden; }
   .receipt-print, .receipt-print * { visibility: visible; }

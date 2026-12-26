@@ -4,6 +4,11 @@ Aplikasi kasir untuk toko beras dan kebutuhan dapur. Data barang, stok, dan penj
 disimpan di database Neon (Postgres), jadi stok sama di semua perangkat.
 
 Fitur:
+- **Akun per orang** dengan peran admin atau kasir; admin menambah/menghapus akun di menu **Pengguna**.
+  Kasir hanya berjualan, melihat riwayat, dan menyelesaikan pesanan online.
+- **Supplier**, deskripsi, barcode, foto, harga beli, dan batas stok menipis per barang.
+- **Toko online** di `/belanja` dan menu **Pesanan Online** untuk staf.
+- **Ringkasan admin** di Riwayat: penjualan per kasir, laba kotor, stok menipis; transaksi bisa dibatalkan.
 - **Login email & password** dengan sesi server (cookie HttpOnly, berlaku 12 jam) dan
   tombol Keluar. Tanpa login, semua data toko tertutup.
 - Tampilan baru: sidebar di desktop, topbar ringkas di HP, kartu barang dan panel
@@ -66,13 +71,12 @@ npm run dev                  # buka http://localhost:3000
 - Tanggal dan jam mengikuti zona waktu toko (`STORE_TZ`, bawaan Asia/Makassar). Minggu
   dihitung mulai hari Senin. Periode yang tidak ada penjualannya tidak ditampilkan.
 - Barang yang menjadi isi sebuah paket tidak bisa dihapus sebelum paketnya dihapus.
-- Paket hanya bisa dibuat dan dihapus (belum ada edit). Untuk mengubah isi, hapus lalu buat ulang.
 - Menghapus barang tidak menghapus riwayat penjualan lama (nama dan harga tersimpan di
   struk penjualan).
-- Login memakai satu akun kasir dari environment variable `APP_EMAIL` dan `APP_PASSWORD`.
-  Setelah 8 kali gagal dalam 10 menit, percobaan login dari perangkat itu dikunci sementara.
-  Untuk mengganti email/password, ubah nilainya lalu restart (lokal) atau redeploy (Vercel).
-  Semua sesi lama tetap tersimpan di tabel `sessions` sampai kedaluwarsa; menekan Keluar
-  langsung menghapus sesi di server.
+- `APP_EMAIL` dan `APP_PASSWORD` hanya membuat admin pertama. Setelah itu ganti password di menu
+  Pengguna. Setelah 8 kali gagal dalam 10 menit, login email itu dari jaringan tersebut dikunci sementara.
+- Toko online terbuka untuk umum dan langsung memesan stok. Dibatasi 5 pesanan per 10 menit per
+  jaringan; pesanan iseng dibatalkan admin.
+- Transaksi yang dibuat sebelum pembaruan ini tidak bisa dibatalkan dan tidak punya nama kasir.
 - Sesi disimpan di cookie `HttpOnly` + `SameSite=Strict`, dan otomatis memakai flag `Secure`
-  saat diakses lewat HTTPS. Login ini belum membedakan hak akses per pengguna.
+  saat diakses lewat HTTPS.

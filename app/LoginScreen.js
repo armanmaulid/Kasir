@@ -69,7 +69,7 @@ export default function LoginScreen({ storeName = 'MULIA STORE', onUnlocked }) {
         <form className="login-card" onSubmit={submit} noValidate>
           <div className="login-badge"><Icon name="lock" size={14} /> Area kasir</div>
           <h2>Selamat datang kembali</h2>
-          <p className="login-sub">Masuk dengan email dan password kasir untuk membuka data toko.</p>
+          <p className="login-sub">Masuk dengan email dan password akun Anda.</p>
 
           <div className="login-field">
             <label className="login-label" htmlFor="kasir-email">Email</label>
@@ -123,6 +123,7 @@ export default function LoginScreen({ storeName = 'MULIA STORE', onUnlocked }) {
           <button type="submit" className="login-submit" disabled={busy}>
             {busy ? 'Memeriksa...' : 'Masuk ke Kasir'}
           </button>
+          <p className="login-note"><a href="/belanja">Pelanggan? Pesan online di sini →</a></p>
           <p className="login-note"><Icon name="shield" size={14} /> Sesi berakhir otomatis setelah 12 jam atau saat menekan Keluar.</p>
         </form>
       </section>

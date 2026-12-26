@@ -1,11 +1,11 @@
 import { db, ensureSchema } from '../../../../lib/db.js';
-import { requireAuth, fail } from '../../../../lib/auth.js';
+import { requireAdmin, fail } from '../../../../lib/auth.js';
 
 export const dynamic = 'force-dynamic';
 
 // Edit paket: body { name, price, items: [{ product_id, qty }] }
 export async function PUT(req, { params }) {
-  const denied = await requireAuth(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   try {
     const { id } = await params;
@@ -58,7 +58,7 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-  const denied = await requireAuth(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   try {
     const { id } = await params;

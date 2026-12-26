@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from './api-client.js';
 import Modal from './Modal.js';
 
@@ -12,8 +12,18 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
     name: product?.name || '',
     price: product ? String(product.price) : '',
     unit: product?.unit || '',
-    stock: product ? String(product.stock) : ''
+    stock: product ? String(product.stock) : '',
+    description: product?.description || '',
+    barcode: product?.barcode || '',
+    image_url: product?.image_url || '',
+    cost: product ? String(product.cost ?? 0) : '',
+    min_stock: product ? String(product.min_stock ?? 5) : '5',
+    supplier_id: product?.supplier_id || '',
+    visible: product?.visible ?? true
   });
+  const [suppliers, setSuppliers] = useState([]);
+  useEffect(() => { api('/api/suppliers').then((r) => setSuppliers(r.suppliers)).catch(() => {}); }, []);
+  const set = (k) => (e) => setF((old) => ({ ...old, [k]: e.target.value }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const unitList = [...new Set([...DEFAULT_UNITS, ...units])];
@@ -23,7 +33,7 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
     setBusy(true);
     setErr('');
     try {
-      const body = JSON.stringify({ name: f.name, price: f.price, unit: f.unit, stock: f.stock });
+      const body = JSON.stringify(f);
       if (editing) await api(`/api/products/${product.id}`, { method: 'PUT', body });
       else await api('/api/products', { method: 'POST', body });
       onSaved();
@@ -56,6 +66,31 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
       <input id="pm-stock" type="number" min="0" step="any" placeholder="Mis. 5" required value={f.stock}
         onChange={(e) => setF({ ...f, stock: e.target.value })} />
       <div className="hint">Isi stok sesuai jumlah fisik saat ini untuk koreksi stok opname.</div>
+      <label className="lbl" htmlFor="pm-desc">Deskripsi</label>
+      <textarea id="pm-desc" rows={2} maxLength={1000} value={f.description} onChange={set('description')} />
+      <div className="form-row">
+        <div>
+          <label className="lbl" htmlFor="pm-cost">Harga beli (Rp)</label>
+          <input id="pm-cost" type="number" min="0" step="any" value={f.cost} onChange={set('cost')} />
+        </div>
+        <div>
+          <label className="lbl" htmlFor="pm-min">Batas stok menipis</label>
+          <input id="pm-min" type="number" min="0" step="any" value={f.min_stock} onChange={set('min_stock')} />
+        </div>
+      </div>
+      <label className="lbl" htmlFor="pm-barcode">Barcode</label>
+      <input id="pm-barcode" maxLength={60} value={f.barcode} onChange={set('barcode')}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+      <label className="lbl" htmlFor="pm-sup">Supplier</label>
+      <select id="pm-sup" value={f.supplier_id} onChange={set('supplier_id')}>
+        <option value="">- tidak ada -</option>
+        {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+      <label className="lbl" htmlFor="pm-img">Link foto (https://)</label>
+      <input id="pm-img" type="url" value={f.image_url} onChange={set('image_url')} />
+      <label className="check">
+        <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} /> Tampilkan di toko online
+      </label>
       {err && <div className="errtext" role="alert">{err}</div>}
       <div className="modal-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>

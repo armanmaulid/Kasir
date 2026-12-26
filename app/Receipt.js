@@ -10,9 +10,11 @@ export default function Receipt({ store, sale, paid, onClose }) {
       <div style={{ textAlign: 'center', marginBottom: 10 }}>
         <div style={{ fontWeight: 800, fontSize: 19, letterSpacing: '.02em' }}>{store.name}</div>
         {store.description && <div className="line-c">{store.description}</div>}
+        {store.address && <div className="line-c">{store.address}</div>}
         {store.phone && <div className="line-c">Kontak: {store.phone}</div>}
       </div>
       <div className="line sm"><span>No. {sale.id}</span><span>{fmtDateTime(sale.at)}</span></div>
+      {sale.cashier_name && <div className="line sm"><span>Kasir: {sale.cashier_name}</span><span>{sale.payment}</span></div>}
       <hr />
       {sale.items.map((l, i) => (
         <div key={i}>

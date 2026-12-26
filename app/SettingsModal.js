@@ -5,7 +5,10 @@ import { api } from './api-client.js';
 import Modal from './Modal.js';
 
 export default function SettingsModal({ settings, onClose, onSaved }) {
-  const [f, setF] = useState({ name: settings.name, description: settings.description, phone: settings.phone });
+  const [f, setF] = useState({
+    name: settings.name, description: settings.description, phone: settings.phone,
+    address: settings.address || '', whatsapp: settings.whatsapp || '', email: settings.email || '', hours: settings.hours || ''
+  });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
@@ -33,6 +36,12 @@ export default function SettingsModal({ settings, onClose, onSaved }) {
       <label className="lbl" htmlFor="s-phone">Nomor kontak</label>
       <input id="s-phone" type="tel" maxLength={30} placeholder="Mis. 0812-3456-7890"
         value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+      {[['address', 'Alamat', 'text'], ['whatsapp', 'WhatsApp', 'tel'], ['email', 'Email', 'email'], ['hours', 'Jam buka', 'text']].map(([k, label, type]) => (
+        <div key={k}>
+          <label className="lbl" htmlFor={'s-' + k}>{label}</label>
+          <input id={'s-' + k} type={type} maxLength={300} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+        </div>
+      ))}
       <div className="hint">Tampil di bagian atas aplikasi dan di struk.</div>
       {err && <div className="errtext" role="alert">{err}</div>}
       <div className="modal-actions">
