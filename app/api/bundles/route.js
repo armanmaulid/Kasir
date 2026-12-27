@@ -1,5 +1,5 @@
 import { db, ensureSchema } from '../../../lib/db.js';
-import { requireAuth, fail } from '../../../lib/auth.js';
+import { requireAuth, requireAdmin, fail } from '../../../lib/auth.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export async function GET(req) {
 
 // body: { name, price, items: [{ product_id, qty }] }
 export async function POST(req) {
-  const denied = await requireAuth(req);
+  const denied = await requireAdmin(req);
   if (denied) return denied;
   try {
     await ensureSchema();

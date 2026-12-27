@@ -6,6 +6,9 @@ import AppShell from '../AppShell.js';
 import LoginScreen from '../LoginScreen.js';
 import Icon from '../Icons.js';
 import Receipt from '../Receipt.js';
+import ConfirmDialog from '../ConfirmDialog.js';
+import TodaySummary from './TodaySummary.js';
+import useMe from '../useMe.js';
 import { rp, fmtTime, periodLabel } from '../format.js';
 
 const TABS = [
@@ -25,6 +28,9 @@ export default function Riwayat() {
   const [txs, setTxs] = useState({ list: [], truncated: false, loading: false });
   const [openSale, setOpenSale] = useState(null);
   const [receipt, setReceipt] = useState(null);
+  const [voiding, setVoiding] = useState(null);
+  const [version, setVersion] = useState(0);
+  const isAdmin = useMe(locked)?.role === 'admin';
   const [store, setStore] = useState({ name: 'MULIA STORE', description: '', phone: '' });
 
   const loadReport = useCallback(async (p) => {
@@ -77,6 +83,18 @@ export default function Riwayat() {
     }
   }
 
+  async function voidSale() {
+    try {
+      await api(`/api/sales/${voiding}`, { method: 'DELETE' });
+      await loadReport(period);
+      setVersion((v) => v + 1);
+      setError('');
+    } catch (e) {
+      if (!e.authRequired) setError(e.message);
+    }
+    setVoiding(null);
+  }
+
   const sum = rows.reduce((s, r) => ({ count: s.count + r.count, total: s.total + r.total }), { count: 0, total: 0 });
   const tab = TABS.find((t) => t.key === period);
 
@@ -102,6 +120,8 @@ export default function Riwayat() {
             ))}
           </div>
         </div>
+
+        {isAdmin && <TodaySummary key={version} />}
 
         <div className="stats">
           <div className="stat">
@@ -163,6 +183,7 @@ export default function Riwayat() {
                           </button>
                           {isSaleOpen && (
                             <div className="tx-body">
+                              {s.cashier_name && <div className="hint">Kasir: {s.cashier_name} · {s.payment}</div>}
                               {s.items.map((l, i) => (
                                 <div className="line" key={i}>
                                   <span>{l.qty} {l.unit} {l.name}</span><span>{rp(l.price * l.qty)}</span>
@@ -172,6 +193,9 @@ export default function Riwayat() {
                                 onClick={() => setReceipt({ store, sale: s, paid: s.paid })}>
                                 <Icon name="receipt" size={15} /> Lihat struk
                               </button>
+                              {isAdmin && s.can_void && (
+                                <button type="button" className="btn-text danger" onClick={() => setVoiding(s.id)}>Batalkan transaksi</button>
+                              )}
                             </div>
                           )}
                         </div>
@@ -186,6 +210,8 @@ export default function Riwayat() {
         </section>
       </main>
 
+      {voiding && <ConfirmDialog title="Batalkan Transaksi" message={`Batalkan transaksi No. ${voiding}? Stok barang dikembalikan.`}
+        confirmLabel="Batalkan transaksi" danger onConfirm={voidSale} onClose={() => setVoiding(null)} />}
       {receipt && <Receipt store={receipt.store} sale={receipt.sale} paid={receipt.paid} onClose={() => setReceipt(null)} />}
     </AppShell>
   );

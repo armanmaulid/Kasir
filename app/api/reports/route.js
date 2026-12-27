@@ -27,7 +27,7 @@ export async function GET(req) {
     const rows = await db()`
       SELECT to_char(d, 'YYYY-MM-DD') AS start, count(*)::int AS count, sum(total)::float8 AS total
       FROM (
-        SELECT date_trunc(${period}::text, created_at AT TIME ZONE ${TZ}::text) AS d, total FROM sales
+        SELECT date_trunc(${period}::text, created_at AT TIME ZONE ${TZ}::text) AS d, total FROM sales WHERE NOT voided
       ) s
       GROUP BY d ORDER BY d DESC LIMIT ${LIMITS[period]}`;
     return Response.json({

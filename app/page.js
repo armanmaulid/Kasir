@@ -12,6 +12,8 @@ import Receipt from './Receipt.js';
 import Modal from './Modal.js';
 import ConfirmDialog from './ConfirmDialog.js';
 import RestockModal from './RestockModal.js';
+import ProductModal from './ProductModal.js';
+import useMe from './useMe.js';
 import { rp } from './format.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -43,8 +45,7 @@ export default function Page() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  const [form, setForm] = useState({ name: '', price: '', unit: '', stock: '' });
-  const [formErr, setFormErr] = useState('');
+  const [payment, setPayment] = useState('tunai');
   const [today, setToday] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [showBundle, setShowBundle] = useState(false);
@@ -54,6 +55,7 @@ export default function Page() {
   const [confirm, setConfirm] = useState(null);
   const [restockTarget, setRestockTarget] = useState(null);
   const toastTimer = useRef(null);
+  const isAdmin = useMe(locked)?.role === 'admin';
 
   const notify = useCallback((msg, tone = 'error') => {
     setToast({ msg, tone });
@@ -138,7 +140,7 @@ export default function Page() {
 
   const total = cartItems.reduce((s, c) => s + c.price * c.qty, 0);
   const itemCount = cartItems.reduce((s, c) => s + c.qty, 0);
-  const paidNum = paid === '' ? NaN : Number(paid);
+  const paidNum = payment === 'transfer' || paid === '' ? NaN : Number(paid);
 
   function addToCart(key, name, unit, max, step) {
     const cur = cart[key] || 0;
@@ -159,22 +161,6 @@ export default function Page() {
     const c = { ...cart };
     delete c[key];
     setCart(c);
-  }
-
-  async function addProduct(e) {
-    e.preventDefault();
-    setBusy(true);
-    setFormErr('');
-    try {
-      await api('/api/products', { method: 'POST', body: JSON.stringify(form) });
-      setForm({ name: '', price: '', unit: form.unit, stock: '' });
-      setShowAdd(false);
-      await refresh();
-    } catch (err) {
-      if (!err.authRequired) setFormErr(err.message);
-    } finally {
-      setBusy(false);
-    }
   }
 
   function askRemoveProduct(p) {
@@ -233,11 +219,12 @@ export default function Page() {
     try {
       const r = await api('/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ items, paid: Number.isNaN(paidNum) ? null : paidNum })
+        body: JSON.stringify({ items, payment, paid: Number.isNaN(paidNum) ? null : paidNum })
       });
       setReceipt({ sale: r.sale, paid: r.paid, store: settings });
       setCart({});
       setPaid('');
+      setPayment('tunai');
       await refresh();
     } catch (err) {
       if (!err.authRequired) notify(err.message);
@@ -248,7 +235,16 @@ export default function Page() {
   }
 
   const q = search.trim().toLowerCase();
-  const list = products.filter((p) => p.name.toLowerCase().includes(q));
+  const list = products.filter((p) => p.name.toLowerCase().includes(q) || (q && p.barcode.toLowerCase() === q));
+
+  // Scanner barcode mengetik kode lalu Enter
+  function onScan(e) {
+    if (e.key !== 'Enter' || !q) return;
+    const p = products.find((x) => x.barcode.toLowerCase() === q) || (list.length === 1 && list[0]);
+    if (!p) return;
+    addToCart('p:' + p.id, p.name, p.unit, p.stock, stepOf(p.unit));
+    setSearch('');
+  }
   const bundleList = bundles.filter((b) => b.name.toLowerCase().includes(q));
 
   let changeClass = 'changebox';
@@ -291,14 +287,14 @@ export default function Page() {
                     <h2 className="panel-title">Daftar Barang</h2>
                     <p className="panel-sub">{list.length} dari {products.length} produk</p>
                   </div>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setShowAdd(true); setFormErr(''); }}>
+                  {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAdd(true)}>
                     <Icon name="plus" size={16} /> Tambah Barang
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="search-box">
                   <Icon name="search" size={18} />
-                  <input placeholder="Cari barang atau paket..." aria-label="Cari barang atau paket"
+                  <input placeholder="Cari nama atau scan barcode..." onKeyDown={onScan} aria-label="Cari barang atau paket"
                     value={search} onChange={(e) => setSearch(e.target.value)} />
                   {search && (
                     <button type="button" className="search-clear" aria-label="Hapus pencarian" onClick={() => setSearch('')}>
@@ -333,17 +329,17 @@ export default function Page() {
                             <span className={'stock-pill' + (out ? ' out' : low ? ' low' : '')}>
                               {out ? 'Habis' : low ? 'Menipis' : 'Stok'} · {p.stock} {p.unit}
                             </span>
-                            <button type="button" className="linkmini" aria-label={`Tambah stok ${p.name}`} onClick={() => setRestockTarget(p)}>
+                            {isAdmin && <button type="button" className="linkmini" aria-label={`Tambah stok ${p.name}`} onClick={() => setRestockTarget(p)}>
                               <Icon name="plus" size={13} /> Stok
-                            </button>
+                            </button>}
                           </div>
                           <div className="card-actions">
                             <button type="button" className="btn btn-primary add-btn" disabled={out}
                               onClick={() => addToCart('p:' + p.id, p.name, p.unit, p.stock, stepOf(p.unit))}>
                               {out ? 'Habis' : <><Icon name="plus" size={16} /> Tambah</>}
                             </button>
-                            <button type="button" className="icon-btn danger-soft" aria-label={`Hapus ${p.name}`} title="Hapus barang"
-                              onClick={() => askRemoveProduct(p)}><Icon name="trash" size={16} /></button>
+                            {isAdmin && <button type="button" className="icon-btn danger-soft" aria-label={`Hapus ${p.name}`} title="Hapus barang"
+                              onClick={() => askRemoveProduct(p)}><Icon name="trash" size={16} /></button>}
                           </div>
                         </article>
                       );
@@ -358,9 +354,9 @@ export default function Page() {
                     <h2 className="panel-title">Paket / Set Barang</h2>
                     <p className="panel-sub">Gabungkan beberapa barang dengan satu harga</p>
                   </div>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBundle(true)}>
+                  {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBundle(true)}>
                     <Icon name="plus" size={16} /> Buat Paket
-                  </button>
+                  </button>}
                 </div>
 
                 {!bundleList.length ? (
@@ -401,8 +397,8 @@ export default function Page() {
                               onClick={() => addToCart('b:' + b.id, b.name, 'paket', stock, 1)}>
                               {out ? 'Habis' : <><Icon name="plus" size={16} /> Tambah</>}
                             </button>
-                            <button type="button" className="icon-btn danger-soft" aria-label={`Hapus paket ${b.name}`} title="Hapus paket"
-                              onClick={() => askRemoveBundle(b)}><Icon name="trash" size={16} /></button>
+                            {isAdmin && <button type="button" className="icon-btn danger-soft" aria-label={`Hapus paket ${b.name}`} title="Hapus paket"
+                              onClick={() => askRemoveBundle(b)}><Icon name="trash" size={16} /></button>}
                           </div>
                         </article>
                       );
@@ -457,7 +453,11 @@ export default function Page() {
                         <div className="label">Total Bayar</div>
                         <div className="amount">{rp(total)}</div>
                       </div>
-                      <div className="paidbox">
+                      <label className="lbl" htmlFor="payment">Pembayaran</label>
+                      <select id="payment" value={payment} onChange={(e) => setPayment(e.target.value)}>
+                        <option value="tunai">Tunai</option><option value="transfer">Transfer</option>
+                      </select>
+                      {payment === 'tunai' && <div className="paidbox">
                         <label htmlFor="paid">Uang Diterima (Nominal)</label>
                         <div className="paidwrap">
                           <span>Rp</span>
@@ -471,11 +471,11 @@ export default function Page() {
                             <button type="button" key={n} className="chip" onClick={() => setPaid(String(n))}>{rp(n)}</button>
                           ))}
                         </div>
-                      </div>
-                      <div className={changeClass}>
+                      </div>}
+                      {payment === 'tunai' && <div className={changeClass}>
                         <div className="label">{changeLabel}</div>
                         <div className="amount">{rp(changeValue)}</div>
-                      </div>
+                      </div>}
                     </div>
 
                     <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
@@ -527,34 +527,8 @@ export default function Page() {
       )}
 
       {showAdd && (
-        <Modal as="form" onSubmit={addProduct} onClose={() => { setShowAdd(false); setFormErr(''); }} label="Tambah Barang">
-          <h2>Tambah Barang</h2>
-          <label className="lbl" htmlFor="np-name">Nama barang</label>
-          <input id="np-name" placeholder="Mis. Minyak Goreng 2L" required maxLength={120} value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <div className="form-row">
-            <div>
-              <label className="lbl" htmlFor="np-price">Harga jual (Rp)</label>
-              <input id="np-price" type="number" min="0" step="any" placeholder="Mis. 12000" required value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })} />
-            </div>
-            <div>
-              <label className="lbl" htmlFor="np-unit">Satuan</label>
-              <input id="np-unit" list="units" placeholder="Mis. liter, kg" required maxLength={20} value={form.unit}
-                onChange={(e) => setForm({ ...form, unit: e.target.value })} />
-              <datalist id="units">{units.map((u) => <option key={u} value={u} />)}</datalist>
-            </div>
-          </div>
-          <div className="hint">Satuan bebas: pilih dari saran atau ketik sendiri, mis. kabba, karung, ikat.</div>
-          <label className="lbl" htmlFor="np-stock">Stok awal</label>
-          <input id="np-stock" type="number" min="0" step="any" placeholder="Mis. 5" required value={form.stock}
-            onChange={(e) => setForm({ ...form, stock: e.target.value })} />
-          {formErr && <div className="errtext" role="alert">{formErr}</div>}
-          <div className="modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Menyimpan...' : '+ Tambah ke Daftar'}</button>
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setShowAdd(false); setFormErr(''); }}>Batal</button>
-          </div>
-        </Modal>
+        <ProductModal units={units} onClose={() => setShowAdd(false)}
+          onSaved={() => { setShowAdd(false); refresh(); }} />
       )}
       {showSettings && (
         <SettingsModal settings={settings} onClose={() => setShowSettings(false)}

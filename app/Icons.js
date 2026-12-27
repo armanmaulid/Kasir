@@ -1,5 +1,17 @@
 // Kumpulan ikon garis sederhana (inline SVG, mengikuti warna teks).
 const PATHS = {
+  truck: (
+    <>
+      <path d="M3 6h11v11H3z" /><path d="M14 10h4l3 3v4h-7" />
+      <circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" /><path d="M3 20c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5" />
+      <path d="M16 5a3.3 3.3 0 0 1 0 6.3" /><path d="M17.5 14.8c2 .6 3.2 2.4 3.5 5.2" />
+    </>
+  ),
   store: (
     <>
       <path d="M3.5 9.5 5 4h14l1.5 5.5" />

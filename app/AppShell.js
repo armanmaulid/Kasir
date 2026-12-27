@@ -2,13 +2,25 @@
 
 import Logo from './Logo.js';
 import Icon from './Icons.js';
+import useMe from './useMe.js';
 
-const TITLES = { kasir: 'Kasir', riwayat: 'Riwayat & Rekap', produk: 'Produk & Paket' };
+const NAV = [
+  { key: 'kasir', href: '/', icon: 'store', label: 'Kasir' },
+  { key: 'pesanan', href: '/pesanan', icon: 'receipt', label: 'Pesanan Online' },
+  { key: 'riwayat', href: '/riwayat', icon: 'chart', label: 'Riwayat & Rekap' },
+  { key: 'produk', href: '/produk', icon: 'box', label: 'Produk & Paket', admin: true },
+  { key: 'supplier', href: '/supplier', icon: 'truck', label: 'Supplier', admin: true },
+  { key: 'pengguna', href: '/pengguna', icon: 'users', label: 'Pengguna', admin: true }
+];
 
 export default function AppShell({ store, active = 'kasir', subtitle = '', onSettings, onLogout, children }) {
+  const me = useMe();
+  const isAdmin = me?.role === 'admin';
+  const nav = NAV.filter((n) => !n.admin || isAdmin);
+  const settings = isAdmin ? onSettings : null;
   const phoneHref = store.phone ? 'tel:' + store.phone.replace(/[^\d+]/g, '') : '';
   const hasInfo = !!(store.description || store.phone);
-  const title = TITLES[active] || 'Kasir';
+  const title = NAV.find((n) => n.key === active)?.label || 'Kasir';
 
   return (
     <div className="app-shell">
@@ -17,22 +29,18 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', onSet
           <Logo size={42} />
           <div>
             <div className="side-name">{store.name}</div>
-            <div className="side-tag">Kasir Toko</div>
+            <div className="side-tag">{me ? `${me.name} · ${me.role}` : 'Kasir Toko'}</div>
           </div>
         </div>
 
         <nav className="side-nav" aria-label="Navigasi utama">
-          <a href="/" className={'side-link' + (active === 'kasir' ? ' active' : '')}>
-            <Icon name="store" /> <span>Kasir</span>
-          </a>
-          <a href="/riwayat" className={'side-link' + (active === 'riwayat' ? ' active' : '')}>
-            <Icon name="chart" /> <span>Riwayat &amp; Rekap</span>
-          </a>
-          <a href="/produk" className={'side-link' + (active === 'produk' ? ' active' : '')}>
-            <Icon name="box" /> <span>Produk &amp; Paket</span>
-          </a>
-          {onSettings && (
-            <button type="button" className="side-link" onClick={onSettings}>
+          {nav.map((n) => (
+            <a key={n.key} href={n.href} className={'side-link' + (active === n.key ? ' active' : '')}>
+              <Icon name={n.icon} /> <span>{n.label}</span>
+            </a>
+          ))}
+          {settings && (
+            <button type="button" className="side-link" onClick={settings}>
               <Icon name="settings" /> <span>Info Toko</span>
             </button>
           )}
@@ -69,23 +77,13 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', onSet
             {subtitle && <p><Icon name="calendar" size={14} /> {subtitle}</p>}
           </div>
           <div className="topbar-actions">
-            {active !== 'kasir' && (
-              <a className="topbar-icon" href="/" aria-label="Kasir" title="Kasir">
-                <Icon name="store" />
+            {nav.filter((n) => n.key !== active).map((n) => (
+              <a key={n.key} className="topbar-icon" href={n.href} aria-label={n.label} title={n.label}>
+                <Icon name={n.icon} />
               </a>
-            )}
-            {active !== 'riwayat' && (
-              <a className="topbar-icon" href="/riwayat" aria-label="Riwayat & Rekap" title="Riwayat & Rekap">
-                <Icon name="chart" />
-              </a>
-            )}
-            {active !== 'produk' && (
-              <a className="topbar-icon" href="/produk" aria-label="Produk & Paket" title="Produk & Paket">
-                <Icon name="box" />
-              </a>
-            )}
-            {onSettings && (
-              <button type="button" className="topbar-icon" onClick={onSettings} aria-label="Info Toko" title="Info Toko">
+            ))}
+            {settings && (
+              <button type="button" className="topbar-icon" onClick={settings} aria-label="Info Toko" title="Info Toko">
                 <Icon name="settings" />
               </button>
             )}
