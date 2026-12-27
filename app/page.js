@@ -255,6 +255,10 @@ export default function Page() {
     else { changeClass += ' short'; changeLabel = 'Uang Kurang'; changeValue = total - paidNum; }
   }
 
+  if (locked) {
+    return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
+  }
+
   if (!loaded) {
     return (
       <div className="splash">
@@ -266,10 +270,6 @@ export default function Page() {
         </div>
       </div>
     );
-  }
-
-  if (locked) {
-    return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
   }
 
   return (

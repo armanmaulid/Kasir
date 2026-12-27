@@ -10,6 +10,7 @@ import ProductModal from '../ProductModal.js';
 import BundleModal from '../BundleModal.js';
 import SettingsModal from '../SettingsModal.js';
 import ConfirmDialog from '../ConfirmDialog.js';
+import useMe from '../useMe.js';
 import { rp } from '../format.js';
 
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -38,6 +39,7 @@ export default function ProdukPage() {
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
+  const me = useMe(locked);
 
   const notify = useCallback((msg, tone = 'ok') => {
     setToast({ msg, tone });
@@ -131,7 +133,15 @@ export default function ProdukPage() {
     return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
   }
 
-  if (!loaded) {
+  if (loaded && me && me.role !== 'admin') {
+    return (
+      <AppShell store={settings} active="produk" subtitle="Khusus admin" onLogout={handleLogout}>
+        <main className="page page-manage"><p>Halaman ini khusus admin.</p></main>
+      </AppShell>
+    );
+  }
+
+  if (!loaded || !me) {
     return (
       <div className="splash">
         <div className="splash-inner">

@@ -550,6 +550,7 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 .shop-head h1 { margin: 0; font-size: 22px; }
 .shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .shop-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 14px 0; }
+.shop-grid .add-btn { flex: none; margin-top: auto; }
 .shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
@@ -560,9 +561,10 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 }
 
 @media print {
-  body * { visibility: hidden; }
-  .receipt-print, .receipt-print * { visibility: visible; }
-  .overlay { position: absolute; inset: 0; padding: 0; display: block; background: #fff; backdrop-filter: none; }
-  .receipt-print { position: absolute; left: 0; top: 0; width: 100%; max-width: none; padding: 0; border-radius: 0; box-shadow: none; }
-  .no-print { display: none !important; }
+  .no-print, .shop-foot a { display: none !important; }
+  /* Kalau struk sedang terbuka, cetak struknya saja (tanpa halaman kosong tambahan). */
+  body:has(.receipt-print) *:not(:has(.receipt-print)):not(.receipt-print):not(.receipt-print *) { display: none !important; }
+  body:has(.receipt-print), body :has(.receipt-print) { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
+  body .overlay:has(.receipt-print) { position: static; display: block; background: #fff; backdrop-filter: none; animation: none; }
+  body .receipt-print { width: 100%; max-width: none; max-height: none; overflow: visible; padding: 0; border-radius: 0; box-shadow: none; animation: none; }
 }
