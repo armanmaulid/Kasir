@@ -294,7 +294,7 @@ export default function Page() {
 
                 <div className="search-box">
                   <Icon name="search" size={18} />
-                  <input placeholder="Cari nama atau scan barcode..." onKeyDown={onScan} aria-label="Cari barang atau paket"
+                  <input placeholder="Cari nama barang..." onKeyDown={onScan} aria-label="Cari barang atau paket"
                     value={search} onChange={(e) => setSearch(e.target.value)} />
                   {search && (
                     <button type="button" className="search-clear" aria-label="Hapus pencarian" onClick={() => setSearch('')}>
@@ -479,7 +479,7 @@ export default function Page() {
                     </div>
 
                     <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
-                      {busy ? 'Memproses...' : <><Icon name="check" size={18} /> Checkout</>}
+                      {busy ? 'Memproses...' : <><Icon name="check" size={18} /> Checkout · {rp(total)}</>}
                     </button>
                   </>
                 )}
