@@ -46,7 +46,7 @@ export async function POST(req) {
 
 function repeated({ paid, request, voided, ...sale }) {
   if (voided) {
-    return Response.json({ error: 'Transaksi sebelumnya sudah dibatalkan admin. Tekan Checkout lagi untuk mencatat transaksi baru.', code: 'VOIDED' }, { status: 409 });
+    return Response.json({ error: 'Transaksi sebelumnya sudah dibatalkan admin. Tekan tombol bayar lagi untuk mencatat transaksi baru.', code: 'VOIDED' }, { status: 409 });
   }
   return Response.json({ sale, paid, repeated: true, sold: request });
 }

@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import { api, logout, fetchSession } from './api-client.js';
 import AppShell from './AppShell.js';
 import LoginScreen from './LoginScreen.js';
+import { clearCart } from './cart-store.js';
 
-// Menangani login, info toko, dan kerangka. children(me) dirender setelah masuk.
+// Menangani login, info toko, dan kerangka. children(me, { store, setStore, signOut }) dirender setelah masuk.
 export default function StaffPage({ active, subtitle, adminOnly = false, children }) {
   const [session, setSession] = useState(undefined);
   const [store, setStore] = useState({ name: 'MULIA STORE', description: '', phone: '' });
@@ -21,11 +22,15 @@ export default function StaffPage({ active, subtitle, adminOnly = false, childre
 
   if (session === undefined) return <div className="splash"><div className="splash-spin" /></div>;
   if (!session) return <LoginScreen storeName={store.name} onUnlocked={load} />;
+  async function signOut() {
+    clearCart(session.id);
+    await logout();
+    setSession(null);
+  }
   return (
-    <AppShell store={store} active={active} subtitle={subtitle}
-      onLogout={async () => { await logout(); setSession(null); }}>
+    <AppShell store={store} active={active} subtitle={subtitle} onLogout={signOut}>
       <main className="page page-history">
-        {adminOnly && session.role !== 'admin' ? <p>Halaman ini khusus admin.</p> : children(session)}
+        {adminOnly && session.role !== 'admin' ? <p>Halaman ini khusus admin.</p> : children(session, { store, setStore, signOut })}
       </main>
     </AppShell>
   );

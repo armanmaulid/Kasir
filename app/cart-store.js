@@ -17,6 +17,11 @@ export function writeCart(userId, data) {
   } catch {}
 }
 
+// Dipanggil saat tombol Keluar ditekan.
+export function clearCart(userId) {
+  if (userId) writeCart(userId, { cart: {} });
+}
+
 export function newRequestId() {
   return globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 }

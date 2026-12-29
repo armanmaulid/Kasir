@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { api } from './api-client.js';
 import Modal from './Modal.js';
+import Thumb from './Thumb.js';
+import { compressImage, fileSize } from './photo.js';
 
 const DEFAULT_UNITS = ['kg', 'liter', 'pcs', 'bungkus', 'karung', 'botol', 'sachet', 'dus'];
 
@@ -27,6 +29,28 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const unitList = [...new Set([...DEFAULT_UNITS, ...units])];
+  const [uploading, setUploading] = useState(false);
+  const [photoNote, setPhotoNote] = useState('');
+  const uploaded = f.image_url.startsWith('/api/images/');
+
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setPhotoNote('');
+    setErr('');
+    try {
+      const small = await compressImage(file);
+      const r = await api('/api/images', { method: 'POST', body: small, headers: { 'Content-Type': small.type } });
+      setF((old) => ({ ...old, image_url: r.url }));
+      setPhotoNote(`Foto dikecilkan: ${fileSize(file.size)} menjadi ${fileSize(small.size)}`);
+    } catch (e2) {
+      if (!e2.authRequired) setErr(e2.message);
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function save(e) {
     e.preventDefault();
@@ -86,14 +110,30 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
         <option value="">- tidak ada -</option>
         {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
-      <label className="lbl" htmlFor="pm-img">Link foto (https://)</label>
-      <input id="pm-img" type="url" value={f.image_url} onChange={set('image_url')} />
+      <div className="lbl">Foto barang</div>
+      <div className="photo-row">
+        <Thumb name={f.name} image={f.image_url} />
+        <label className="btn btn-ghost btn-sm photo-pick">
+          {uploading ? 'Mengunggah...' : f.image_url ? 'Ganti foto' : 'Pilih foto'}
+          <input type="file" accept="image/*" onChange={pickPhoto} disabled={uploading} />
+        </label>
+        {f.image_url && (
+          <button type="button" className="btn-text danger" onClick={() => { setF({ ...f, image_url: '' }); setPhotoNote(''); }}>Hapus foto</button>
+        )}
+      </div>
+      {photoNote && <div className="hint" role="status">{photoNote}</div>}
+      {!uploaded && (
+        <>
+          <label className="lbl" htmlFor="pm-img">Atau link foto (https://)</label>
+          <input id="pm-img" type="url" value={f.image_url} onChange={set('image_url')} />
+        </>
+      )}
       <label className="check">
         <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} /> Tampilkan di toko online
       </label>
       {err && <div className="errtext" role="alert">{err}</div>}
       <div className="modal-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy || uploading}>
           {busy ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : '+ Tambah ke Daftar'}
         </button>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>Batal</button>
