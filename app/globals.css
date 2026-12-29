@@ -301,6 +301,7 @@ textarea { resize: vertical; }
 .changebox.ok { background: var(--brand-soft); border-color: #cfe6d9; color: var(--brand-dark); }
 .changebox.short { background: var(--danger-soft); border-color: #f3d2cd; color: var(--danger); }
 .btn-checkout { width: 100%; margin-top: 14px; min-height: 48px; border-radius: 13px; font-size: 15px; }
+.pending-note { margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid #ecd9a8; background: var(--amber-soft); color: #6f480e; font-size: 13px; font-weight: 600; line-height: 1.45; }
 
 /* ---------- Sales today ---------- */
 .sales-empty { display: flex; align-items: center; gap: 8px; padding: 4px 0 2px; font-size: 13px; color: var(--muted); }
@@ -564,7 +565,7 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 @media (min-width: 901px) {
   .pos-side { max-height: calc(100vh - 106px); overflow-y: auto; overscroll-behavior: contain; }
   .pos-side > * { flex-shrink: 0; }
-  .pos-side .btn-checkout { position: sticky; bottom: 0; z-index: 5; }
+  .pos-side .checkout-bar { position: sticky; bottom: 0; z-index: 5; background: var(--surface); }
 }
 
 @media print {

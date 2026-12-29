@@ -5,8 +5,13 @@ import { useEffect, useRef } from 'react';
 // Pembungkus modal: role dialog, fokus awal, focus trap, Escape, dan klik overlay untuk menutup.
 export default function Modal({ onClose, label, wide = false, as: Tag = 'div', onSubmit, boxClassName = '', children }) {
   const ref = useRef(null);
+  const dirty = useRef(false);
   const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  // Ketuk di luar / Escape: kalau sudah ada isian, tanya dulu.
+  closeRef.current = () => {
+    if (dirty.current && !window.confirm('Isian belum disimpan. Tutup tanpa menyimpan?')) return;
+    onClose?.();
+  };
 
   useEffect(() => {
     const prev = document.activeElement;
@@ -19,7 +24,7 @@ export default function Modal({ onClose, label, wide = false, as: Tag = 'div', o
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        closeRef.current?.();
+        closeRef.current();
       } else if (e.key === 'Tab') {
         const f = focusables();
         if (!f.length) return;
@@ -47,6 +52,7 @@ export default function Modal({ onClose, label, wide = false, as: Tag = 'div', o
         aria-label={label}
         tabIndex={-1}
         onSubmit={onSubmit}
+        onChange={() => { dirty.current = true; }}
       >
         {children}
       </Tag>

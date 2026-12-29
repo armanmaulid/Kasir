@@ -14,12 +14,25 @@ import ConfirmDialog from './ConfirmDialog.js';
 import RestockModal from './RestockModal.js';
 import ProductModal from './ProductModal.js';
 import useMe from './useMe.js';
+import { readCart, writeCart, newRequestId } from './cart-store.js';
 import { rp } from './format.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const stepOf = (unit) => (['kg', 'liter', 'l'].includes(String(unit).toLowerCase()) ? 0.5 : 1);
 const DEFAULT_UNITS = ['kg', 'liter', 'pcs', 'bungkus', 'karung', 'botol', 'sachet', 'dus'];
 const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+// Sisa keranjang setelah dikurangi barang yang ternyata sudah tercatat.
+function unsold(cart, sold) {
+  const left = { ...cart };
+  for (const it of sold || []) {
+    const key = (it.type === 'bundle' ? 'b:' : 'p:') + it.id;
+    const q = round2((left[key] || 0) - it.qty);
+    if (q > 0) left[key] = q;
+    else delete left[key];
+  }
+  return left;
+}
 
 // Stok sebuah paket = berapa set lengkap yang masih bisa dibuat dari stok barang isinya.
 function bundleStock(bundle, byId) {
@@ -54,8 +67,29 @@ export default function Page() {
   const [toast, setToast] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [restockTarget, setRestockTarget] = useState(null);
+  const [txn, setTxn] = useState(null); // { id, pending }: satu keranjang = satu transaksi
+  const [owner, setOwner] = useState(null); // akun pemilik keranjang yang sedang tampil
   const toastTimer = useRef(null);
-  const isAdmin = useMe(locked)?.role === 'admin';
+  const me = useMe(locked);
+  const isAdmin = me?.role === 'admin';
+
+  useEffect(() => {
+    if (!me || me.id === owner) return;
+    const saved = readCart(me.id);
+    setCart(saved.cart || {});
+    setPaid(saved.paid || '');
+    setPayment(saved.payment || 'tunai');
+    setTxn(saved.txn || null);
+    setOwner(me.id);
+  }, [me, owner]);
+
+  useEffect(() => {
+    if (owner) writeCart(owner, { cart, paid, payment, txn });
+  }, [owner, cart, paid, payment, txn]);
+
+  useEffect(() => {
+    if (txn && !Object.keys(cart).length) setTxn(null);
+  }, [cart, txn]);
 
   const notify = useCallback((msg, tone = 'error') => {
     setToast({ msg, tone });
@@ -103,6 +137,10 @@ export default function Page() {
 
   async function handleLogout() {
     await logout();
+    if (owner) writeCart(owner, { cart: {} });
+    setOwner(null);
+    setTxn(null);
+    setPayment('tunai');
     setProducts([]);
     setBundles([]);
     setSales({ count: 0, total: 0, recent: [] });
@@ -204,7 +242,9 @@ export default function Page() {
   function askClearCart() {
     setConfirm({
       title: 'Kosongkan Keranjang',
-      message: 'Semua barang di keranjang dan nominal uang diterima akan dihapus.',
+      message: txn?.pending
+        ? 'Transaksi ini mungkin sudah tersimpan. Cek menu Riwayat dulu sebelum mengosongkan.'
+        : 'Semua barang di keranjang dan nominal uang diterima akan dihapus.',
       confirmLabel: 'Kosongkan',
       danger: true,
       onConfirm: () => { setCart({}); setPaid(''); setConfirm(null); }
@@ -216,17 +256,32 @@ export default function Page() {
     if (!items.length) return notify('Keranjang masih kosong.');
     if (!Number.isNaN(paidNum) && paidNum < total) return notify('Uang diterima kurang dari total.');
     setBusy(true);
+    const id = txn?.id || newRequestId();
+    const attempt = { id, pending: true };
+    setTxn(attempt);
+    // Disimpan sebelum dikirim, supaya reload di tengah proses tetap memakai nomor yang sama.
+    if (owner) writeCart(owner, { cart, paid, payment, txn: attempt });
     try {
       const r = await api('/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ items, payment, paid: Number.isNaN(paidNum) ? null : paidNum })
+        body: JSON.stringify({ items, payment, paid: Number.isNaN(paidNum) ? null : paidNum, requestId: id })
       });
+      if (!r.sale) throw Object.assign(new Error('Jawaban server tidak lengkap.'), { unknown: true });
       setReceipt({ sale: r.sale, paid: r.paid, store: settings });
-      setCart({});
+      const left = r.repeated ? unsold(cart, r.sold) : {};
+      setCart(left);
+      setTxn(null);
       setPaid('');
       setPayment('tunai');
+      if (r.repeated) {
+        notify(Object.keys(left).length
+          ? 'Transaksi sebelumnya sudah tersimpan. Barang tambahan masih di keranjang.'
+          : 'Transaksi ini sudah tersimpan, tidak dicatat dua kali.', 'success');
+      }
       await refresh();
     } catch (err) {
+      if (err.code === 'VOIDED') setTxn(null);
+      else if (!err.unknown) setTxn({ id, pending: false });
       if (!err.authRequired) notify(err.message);
       await refresh();
     } finally {
@@ -478,9 +533,16 @@ export default function Page() {
                       </div>}
                     </div>
 
-                    <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
-                      {busy ? 'Memproses...' : <><Icon name="check" size={18} /> Checkout · {rp(total)}</>}
-                    </button>
+                    <div className="checkout-bar">
+                      {txn?.pending && !busy && (
+                        <div className="pending-note" role="alert">
+                          Koneksi bermasalah, status transaksi belum pasti. Tekan Checkout lagi. Tidak akan tercatat dua kali.
+                        </div>
+                      )}
+                      <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
+                        {busy ? 'Memproses...' : <><Icon name="check" size={18} /> Checkout · {rp(total)}</>}
+                      </button>
+                    </div>
                   </>
                 )}
               </section>

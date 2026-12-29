@@ -9,7 +9,9 @@ export async function api(path, options = {}) {
       cache: 'no-store'
     });
   } catch {
-    throw new Error('Tidak bisa terhubung ke server.');
+    const err = new Error('Tidak bisa terhubung ke server.');
+    err.unknown = true; // tidak tahu apakah server sempat menyimpan
+    throw err;
   }
   if (res.status === 401) {
     const err = new Error('Sesi berakhir. Silakan masuk lagi.');
@@ -18,7 +20,12 @@ export async function api(path, options = {}) {
     throw err;
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Terjadi kesalahan');
+  if (!res.ok) {
+    const err = new Error(data.error || 'Terjadi kesalahan');
+    err.code = data.code;
+    err.unknown = res.status >= 500;
+    throw err;
+  }
   return data;
 }
 
