@@ -251,7 +251,7 @@ img.product-thumb { object-fit: cover; }
 .fchip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
 .today-link { flex: none; margin-left: auto; padding: 8px 6px; font-size: 12.5px; font-weight: 700; color: var(--brand); text-decoration: none; }
 
-.tiles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; align-content: start; padding: 2px 2px 16px; }
+.tiles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); grid-auto-rows: max-content; gap: 10px; align-content: start; padding: 2px 2px 16px; }
 .tiles-empty { margin-bottom: 16px; }
 .tile { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); }
 .tile:hover { border-color: #c9d8cd; }
@@ -320,10 +320,10 @@ img.product-thumb { object-fit: cover; }
 .changebox .amount { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .changebox.ok { background: var(--brand-soft); border-color: #cfe6d9; color: var(--brand-dark); }
 .changebox.short { background: var(--danger-soft); border-color: #f3d2cd; color: var(--danger); }
-.checkout-bar { position: sticky; bottom: 0; z-index: 5; background: var(--surface-2); }
+.checkout-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); }
 .btn-checkout { width: 100%; margin-top: 14px; min-height: 48px; border-radius: 13px; font-size: 15px; }
 .checkout-bar .btn-checkout { margin-top: 0; min-height: 52px; font-size: 16.5px; box-shadow: 0 8px 20px rgba(15, 107, 69, .22); }
-.pending-note { margin-bottom: 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid #ecd9a8; background: var(--amber-soft); color: #6f480e; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.pending-note { padding: 9px 12px; border-radius: 12px; border: 1px solid #ecd9a8; background: var(--amber-soft); color: #6f480e; font-size: 13px; font-weight: 600; line-height: 1.45; }
 .on-phone { display: none; }
 .paybar { display: none; }
 
@@ -407,6 +407,7 @@ img.product-thumb { object-fit: cover; }
 .bundle-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 .bundle-row .unit { min-width: 36px; font-size: 12px; color: var(--muted); }
 .line { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13.5px; }
+.line > span:last-child { flex: none; white-space: nowrap; }
 .line.sm { font-size: 12px; color: var(--muted); }
 .line-c { margin-top: 3px; text-align: center; font-size: 12px; color: var(--muted); }
 hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
@@ -550,6 +551,20 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
     box-shadow: 0 12px 28px rgba(8, 43, 30, .28);
   }
   .paybar strong { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+}
+
+/* HP saat keyboard terbuka: rapatkan layar bayar. */
+@media (max-width: 900px) and (max-height: 600px) {
+  .cart-head { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+  .cart-scroll { min-height: 0; }
+  .cart-foot { gap: 6px; padding: 8px 14px; }
+  .totalbox { padding: 6px 14px; }
+  .totalbox .amount { font-size: 21px; }
+  .paytype button, .chip { min-height: 40px; }
+  .paidwrap input { padding-top: 6px; padding-bottom: 6px; font-size: 17px; }
+  .changebox { padding: 2px 12px; }
+  .checkout-bar { gap: 6px; }
+  .checkout-bar .btn-checkout { min-height: 46px; }
 }
 
 @media (max-width: 860px) {

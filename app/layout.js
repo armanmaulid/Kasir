@@ -5,7 +5,8 @@ export const metadata = {
   description: 'Aplikasi kasir beras dan kebutuhan dapur'
 };
 
-export const viewport = { width: 'device-width', initialScale: 1 };
+// resizes-content: di Android, halaman mengecil saat keyboard muncul sehingga tombol bayar tidak tertutup.
+export const viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' };
 
 export default function RootLayout({ children }) {
   return (

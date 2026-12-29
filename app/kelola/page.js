@@ -13,7 +13,6 @@ function Kelola({ me, store, setStore, signOut }) {
 
   return (
     <>
-      <h2 className="page-title">{isAdmin ? 'Kelola toko' : 'Lainnya'}</h2>
       <p className="page-subtitle">{me.name} · {me.role}</p>
       <div className="menu-list">
         {isAdmin && MANAGE.map((n) => (

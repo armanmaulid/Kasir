@@ -507,13 +507,15 @@ export default function Page() {
                         aria-label="Uang diterima" value={paid === '' ? '' : num(Number(paid))}
                         onChange={(e) => setPaid(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} />
                     </div>
+                  </>
+                )}
+                <div className="checkout-bar">
+                  {payment === 'tunai' && (
                     <div className={changeClass}>
                       <div className="label">{changeLabel}</div>
                       <div className="amount">{rp(changeValue)}</div>
                     </div>
-                  </>
-                )}
-                <div className="checkout-bar">
+                  )}
                   {txn?.pending && !busy && (
                     <div className="pending-note" role="alert">
                       Koneksi bermasalah, status transaksi belum pasti. Tekan tombol bayar lagi. Tidak akan tercatat dua kali.
