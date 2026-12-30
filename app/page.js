@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, logout } from './api-client.js';
+import { api, logout, memory } from './api-client.js';
 import Logo from './Logo.js';
 import Icon from './Icons.js';
 import AppShell from './AppShell.js';
@@ -50,17 +50,17 @@ function bundleStock(bundle, byId) {
 }
 
 export default function Page() {
-  const [products, setProducts] = useState([]);
-  const [bundles, setBundles] = useState([]);
-  const [settings, setSettings] = useState({ name: 'MULIA STORE', description: '', phone: '' });
+  const [products, setProducts] = useState(() => memory.products || []);
+  const [bundles, setBundles] = useState(() => memory.bundles || []);
+  const [settings, setSettings] = useState(() => memory.store || { name: 'MULIA STORE', description: '', phone: '' });
   const [cart, setCart] = useState({}); // 'p:ID' / 'b:ID' -> qty
   const [paid, setPaid] = useState('');
   const [search, setSearch] = useState('');
-  const [sales, setSales] = useState({ count: 0, total: 0, recent: [] });
+  const [sales, setSales] = useState(() => memory.sales || { count: 0, total: 0, recent: [] });
   const [receipt, setReceipt] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => !!(memory.products && memory.bundles));
   const [payment, setPayment] = useState('tunai');
   const [filter, setFilter] = useState('semua');
   const [topIds, setTopIds] = useState(null);
@@ -112,6 +112,7 @@ export default function Page() {
       const [p, b, s, st] = await Promise.all([
         api('/api/products'), api('/api/bundles'), api('/api/sales'), api('/api/settings')
       ]);
+      Object.assign(memory, { products: p.products, bundles: b.bundles, sales: s, store: st.settings });
       setProducts(p.products);
       setBundles(b.bundles);
       setSales(s);

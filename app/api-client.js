@@ -1,6 +1,14 @@
 // Di sinyal lemah, permintaan bisa menggantung selamanya; hentikan setelah beberapa detik.
 const timeout = (ms) => (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
 
+// Yang terakhir diketahui, supaya pindah menu langsung tampil. Hanya di memori, hilang saat keluar.
+export const memory = {};
+let asking = null;
+export function forget() {
+  asking = null;
+  for (const k of Object.keys(memory)) delete memory[k];
+}
+
 // Pembungkus fetch: sesi login disimpan di cookie HttpOnly (dikirim otomatis oleh browser).
 // Saat server menjawab 401, beri tahu halaman lewat event 'kasir:locked' agar layar login tampil.
 export async function api(path, options = {}) {
@@ -18,6 +26,7 @@ export async function api(path, options = {}) {
     throw err;
   }
   if (res.status === 401) {
+    forget();
     const err = new Error('Sesi berakhir. Silakan masuk lagi.');
     err.authRequired = true;
     try { window.dispatchEvent(new Event('kasir:locked')); } catch {}
@@ -53,10 +62,12 @@ export async function login(email, password) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Gagal masuk.');
+  forget();
   return data;
 }
 
 export async function logout() {
+  forget();
   try {
     await fetch('/api/auth/logout', {
       method: 'POST',
@@ -67,7 +78,19 @@ export async function logout() {
 }
 
 // null = belum bisa dicek (sinyal/server), bukan berarti belum login.
-export async function fetchSession() {
+// Beberapa bagian layar bertanya bersamaan; cukup satu permintaan.
+export function fetchSession() {
+  if (!asking) {
+    const mine = askSession().then((s) => {
+      if (asking === mine) { asking = null; if (s) memory.session = s; }
+      return s;
+    });
+    asking = mine;
+  }
+  return asking;
+}
+
+async function askSession() {
   try {
     const res = await fetch('/api/auth/session', { cache: 'no-store', signal: timeout(15000) });
     if (!res.ok) return null;

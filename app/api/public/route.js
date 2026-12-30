@@ -10,12 +10,13 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   try {
     await ensureSchema();
-    const [settings] = await db()`SELECT name, description, phone, address, whatsapp, email, hours FROM settings WHERE id = 1`;
-    const products = await listProducts({ publicOnly: true });
-    const bundles = await db()`
+    const [[settings], products, bundles] = await Promise.all([
+    db()`SELECT name, description, phone, address, whatsapp, email, hours FROM settings WHERE id = 1`,
+    listProducts({ publicOnly: true }),
+    db()`
       SELECT b.id::text AS id, b.name, b.price::float8 AS price,
              jsonb_agg(jsonb_build_object('product_id', bi.product_id::text, 'qty', bi.qty::float8) ORDER BY bi.id) AS items
-      FROM bundles b JOIN bundle_items bi ON bi.bundle_id = b.id GROUP BY b.id ORDER BY lower(b.name)`;
+      FROM bundles b JOIN bundle_items bi ON bi.bundle_id = b.id GROUP BY b.id ORDER BY lower(b.name)`]);
     const shown = new Set(products.map((p) => p.id));
     return Response.json({ settings, products, bundles: bundles.filter((b) => b.items.every((i) => shown.has(i.product_id))) });
   } catch (e) {

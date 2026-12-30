@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { fetchSession } from './api-client.js';
+import { fetchSession, memory } from './api-client.js';
 
 // Pengguna yang sedang masuk; dimuat ulang saat layar terkunci/terbuka.
 export default function useMe(locked = false) {
-  const [me, setMe] = useState(null);
+  const [me, setMe] = useState(() => memory.session?.user || null);
   useEffect(() => {
     let alive = true;
     let retry;
-    setMe(null);
+    if (locked) setMe(null);
     const load = () => fetchSession().then((s) => {
       if (!alive) return;
       if (s) setMe(s.user || null);
