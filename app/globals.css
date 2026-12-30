@@ -656,3 +656,20 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
   body .overlay:has(.receipt-print) { position: static; display: block; background: #fff; backdrop-filter: none; animation: none; }
   body .receipt-print { width: 100%; max-width: none; max-height: none; overflow: visible; padding: 0; border-radius: 0; box-shadow: none; animation: none; }
 }
+
+/* Pesan ulang ke supplier */
+.reorder-group { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.reorder-group h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.reorder-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.reorder-row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.reorder-row input[type=checkbox] { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--brand); }
+.reorder-row span { min-width: 0; overflow-wrap: anywhere; }
+.reorder-row small { display: block; font-weight: 500; color: var(--muted); }
+.reorder-row small.out { color: var(--danger); font-weight: 700; }
+.reorder-row input.reorder-qty { flex: none; width: clamp(92px, 28vw, 130px); }
+.reorder-group details { margin: 10px 0; font-size: 13px; }
+.reorder-group summary { cursor: pointer; font-weight: 700; color: var(--brand-dark); padding: 6px 0; }
+.reorder-group pre { margin: 6px 0 0; padding: 12px; border-radius: 12px; background: var(--brand-soft); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reorder-group > .btn { width: 100%; margin-top: 10px; min-height: 48px; text-decoration: none; justify-content: center; }
+.reorder-group .pending-note { margin: 10px 0 0; }
+.reorder-link { display: block; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid #ecd9a8; background: var(--amber-soft); color: #6f480e; font-size: 13.5px; text-decoration: none; }
