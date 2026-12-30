@@ -9,6 +9,7 @@ import LoginScreen from './LoginScreen.js';
 import Receipt from './Receipt.js';
 import ConfirmDialog from './ConfirmDialog.js';
 import Thumb from './Thumb.js';
+import { DecimalInput } from './NumberInput.js';
 import useMe from './useMe.js';
 import { readCart, writeCart, clearCart, newRequestId } from './cart-store.js';
 import { rp } from './format.js';
@@ -69,6 +70,10 @@ export default function Page() {
   const [confirm, setConfirm] = useState(null);
   const [txn, setTxn] = useState(null); // { id, pending }: satu keranjang = satu transaksi
   const [owner, setOwner] = useState(null); // akun pemilik keranjang yang sedang tampil
+  const [online, setOnline] = useState(true);
+  const version = useRef(null); // kode keadaan data terakhir dari /api/sync
+  const queue = useRef(Promise.resolve());
+  const waiting = useRef(0);
   const toastTimer = useRef(null);
   const searchRef = useRef(null);
   const inFlight = useRef(false);
@@ -112,13 +117,38 @@ export default function Page() {
       setSales(s);
       setSettings(st.settings);
       setError('');
+      setLoaded(true);
+      return true;
     } catch (e) {
       if (e.authRequired) { setLocked(true); setError(''); }
       else setError(e.message);
-    } finally {
-      setLoaded(true);
+      return false;
     }
   }, []);
+
+  // Tanya "ada perubahan?" dulu; data lengkap diambil hanya kalau ada. Paling banyak satu antrean.
+  const sync = useCallback(() => {
+    if (waiting.current > 1) return queue.current;
+    waiting.current += 1;
+    const run = async () => {
+      const ask = api('/api/sync').then((r) => r.v);
+      try {
+        if (version.current === null) { // pertama kali: jangan menunggu, ambil sekalian
+          const [v, ok] = await Promise.all([ask.catch(() => null), refresh()]);
+          if (ok) version.current = v;
+          return;
+        }
+        const v = await ask;
+        if (v === version.current) setError('');
+        else if (await refresh()) version.current = v;
+      } catch (e) {
+        if (e.authRequired) { setLocked(true); setError(''); }
+        else setError(e.message);
+      }
+    };
+    queue.current = queue.current.then(run).finally(() => { waiting.current -= 1; });
+    return queue.current;
+  }, [refresh]);
 
   useEffect(() => {
     const onLock = () => setLocked(true);
@@ -127,13 +157,26 @@ export default function Page() {
   }, []);
 
   useEffect(() => {
+    if (locked) { version.current = null; return; }
+    sync();
+  }, [sync, locked]);
+
+  useEffect(() => {
     if (locked) return;
-    refresh();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 5000); // sinkron antar perangkat tiap 5 detik
-    const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
-  }, [refresh, locked]);
+    const tick = () => { if (document.visibilityState === 'visible') sync(); };
+    const t = setInterval(tick, loaded ? 10000 : 3000); // belum ada data: coba lebih sering
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); window.removeEventListener('online', tick); };
+  }, [sync, locked, loaded]);
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+  }, []);
 
   useEffect(() => { document.title = settings.name; }, [settings.name]);
 
@@ -152,7 +195,7 @@ export default function Page() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const openPay = () => { window.history.pushState({ kasirPay: true }, ''); setShowPay(true); };
+  const openPay = () => { searchRef.current?.blur(); window.history.pushState({ kasirPay: true }, ''); setShowPay(true); };
   const closePay = useCallback(() => {
     if (window.history.state?.kasirPay) window.history.back();
     setShowPay(false);
@@ -288,12 +331,12 @@ export default function Page() {
           ? 'Transaksi sebelumnya sudah tersimpan. Barang tambahan masih di keranjang.'
           : 'Transaksi ini sudah tersimpan, tidak dicatat dua kali.', 'success');
       }
-      await refresh();
+      await sync();
     } catch (err) {
       if (err.code === 'VOIDED') setTxn(null);
       else if (!err.unknown) setTxn({ id, pending: false });
       if (!err.authRequired) notify(err.message);
-      await refresh();
+      await sync();
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -338,6 +381,18 @@ export default function Page() {
     setSearch('');
   }
 
+  // Saat sedang mengetik di kotak cari, menyentuh barang tidak menutup keyboard (tampilan tidak bergeser).
+  const keepKeyboard = (e) => { if (document.activeElement === searchRef.current) e.preventDefault(); };
+
+  // Seluruh baris barang bisa disentuh untuk menambah, bukan hanya tombol +.
+  function tapTile(e, t) {
+    if (!e.target.closest('button')) {
+      if (t.max <= 0) return;
+      stepQty(t.key, 1);
+    }
+    if (search && document.activeElement === searchRef.current) searchRef.current.select(); // siap mengetik barang berikutnya
+  }
+
   let changeClass = 'changebox';
   let changeLabel = 'Kembalian';
   let changeValue = 0;
@@ -350,14 +405,14 @@ export default function Page() {
     return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
   }
 
-  if (!loaded) {
+  if (!loaded || !owner) {
     return (
       <div className="splash">
         <div className="splash-inner">
           <Logo size={56} />
           <div className="splash-name">{settings.name}</div>
           <div className="splash-spin" aria-hidden="true" />
-          <p>Memuat data toko...</p>
+          <p role="status">{error || !online ? 'Belum bisa terhubung. Mencoba lagi...' : 'Memuat data toko...'}</p>
         </div>
       </div>
     );
@@ -368,26 +423,29 @@ export default function Page() {
       <AppShell store={settings} active="kasir" bare onLogout={handleLogout}>
         <main className="pos">
           <div className="pos-main">
-            {error && <div className="errbar" role="alert">{error}</div>}
             <header className="pos-head">
               <div className="pos-brand"><Logo size={34} /><h1>Kasir</h1></div>
               <span>{me ? `${me.name} · ` : ''}{settings.name}</span>
             </header>
 
             <div className="pos-top">
+              {(error || !online) && (
+                <div className="errbar" role="alert">{online ? error : 'Tidak ada koneksi. Keranjang tetap tersimpan.'}</div>
+              )}
               <div className="search-box">
                 <Icon name="search" size={20} />
-                <input ref={searchRef} placeholder="Cari nama barang" onKeyDown={onScan} aria-label="Cari barang atau paket"
+                <input ref={searchRef} placeholder="Cari nama barang" onKeyDown={onScan} aria-label="Cari barang atau paket" enterKeyHint="search"
                   value={search} onChange={(e) => setSearch(e.target.value)} />
                 {search && (
-                  <button type="button" className="search-clear" aria-label="Hapus pencarian" onClick={() => setSearch('')}>
+                  <button type="button" className="search-clear" aria-label="Hapus pencarian" onMouseDown={keepKeyboard}
+                    onClick={() => { setSearch(''); searchRef.current?.focus(); }}>
                     <Icon name="close" size={15} />
                   </button>
                 )}
               </div>
               <div className="filters">
                 {FILTERS.map(([key, label]) => (
-                  <button type="button" key={key} className="fchip" aria-pressed={filter === key}
+                  <button type="button" key={key} className="fchip" aria-pressed={filter === key} onMouseDown={keepKeyboard}
                     onClick={() => { setFilter(key); setSearch(''); }}>{label}</button>
                 ))}
                 <a className="today-link" href="/riwayat">Hari ini: {sales.count} transaksi · {rp(sales.total)}</a>
@@ -405,7 +463,8 @@ export default function Page() {
                   const out = t.max <= 0;
                   const qty = cart[t.key] || 0;
                   return (
-                    <article className={'tile' + (qty ? ' in-cart' : '') + (out ? ' is-out' : '')} key={t.key}>
+                    <article className={'tile' + (qty ? ' in-cart' : '') + (out ? ' is-out' : '')} key={t.key}
+                      onMouseDown={keepKeyboard} onClick={(e) => tapTile(e, t)}>
                       <Thumb name={t.name} image={t.image} bundle={t.bundle} />
                       <div className="tile-text">
                         <div className="tile-name">{t.name}{t.bundle && <span className="badge">PAKET</span>}</div>
@@ -467,8 +526,7 @@ export default function Page() {
                       <button type="button" className="step less" aria-label={`Kurangi jumlah ${c.name}`} onClick={() => stepQty(c.key, -1)}>
                         <Icon name="minus" size={16} strokeWidth={2.4} />
                       </button>
-                      <input className="qty" type="number" min="0" step={c.type === 'bundle' ? 1 : 'any'} value={c.qty}
-                        aria-label={`Jumlah ${c.name}`} onChange={(e) => setQty(c, e.target.value)} />
+                      <DecimalInput className="qty" value={c.qty} aria-label={`Jumlah ${c.name}`} onChange={(v) => setQty(c, v)} />
                       <button type="button" className="step less" aria-label={`Tambah jumlah ${c.name}`} onClick={() => stepQty(c.key, 1)}>
                         <Icon name="plus" size={16} strokeWidth={2.4} />
                       </button>
@@ -510,6 +568,9 @@ export default function Page() {
                   </>
                 )}
                 <div className="checkout-bar">
+                  {!online && (
+                    <div className="pending-note" role="alert">Tidak ada koneksi. Keranjang aman; selesaikan setelah sinyal kembali.</div>
+                  )}
                   {payment === 'tunai' && (
                     <div className={changeClass}>
                       <div className="label">{changeLabel}</div>
@@ -538,7 +599,7 @@ export default function Page() {
       </AppShell>
 
       {cartItems.length > 0 && !showPay && (
-        <button type="button" className="paybar" onClick={openPay}>
+        <button type="button" className="paybar" onMouseDown={keepKeyboard} onClick={openPay}>
           <span>{cartItems.length} barang</span>
           <strong>Bayar {rp(total)} <Icon name="arrowright" size={18} /></strong>
         </button>

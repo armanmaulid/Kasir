@@ -8,12 +8,15 @@ export default function OrderList({ me }) {
   const [orders, setOrders] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api('/api/orders').then((r) => setOrders(r.orders)).catch((e) => setError(e.message)), []);
+  const load = useCallback(() => api('/api/orders').then((r) => { setOrders(r.orders); setError(''); }).catch((e) => setError(e.message)), []);
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 8000);
-    return () => clearInterval(t);
+    const tick = () => { if (document.visibilityState === 'visible') load(); }; // layar mati = tidak memakai kuota
+    const t = setInterval(tick, 10000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); window.removeEventListener('online', tick); };
   }, [load]);
 
   async function act(o, action) {

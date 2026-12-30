@@ -1,3 +1,6 @@
+// Di sinyal lemah, permintaan bisa menggantung selamanya; hentikan setelah beberapa detik.
+const timeout = (ms) => (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
+
 // Pembungkus fetch: sesi login disimpan di cookie HttpOnly (dikirim otomatis oleh browser).
 // Saat server menjawab 401, beri tahu halaman lewat event 'kasir:locked' agar layar login tampil.
 export async function api(path, options = {}) {
@@ -6,7 +9,8 @@ export async function api(path, options = {}) {
     res = await fetch(path, {
       ...options,
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: timeout(25000)
     });
   } catch {
     const err = new Error('Tidak bisa terhubung ke server.');
@@ -19,10 +23,15 @@ export async function api(path, options = {}) {
     try { window.dispatchEvent(new Event('kasir:locked')); } catch {}
     throw err;
   }
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => null);
+  if (res.ok && data === null) {
+    const err = new Error('Sambungan terputus. Coba lagi.');
+    err.unknown = true;
+    throw err;
+  }
   if (!res.ok) {
-    const err = new Error(data.error || 'Terjadi kesalahan');
-    err.code = data.code;
+    const err = new Error(data?.error || 'Terjadi kesalahan');
+    err.code = data?.code;
     err.unknown = res.status >= 500;
     throw err;
   }
@@ -36,7 +45,8 @@ export async function login(email, password) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
-      cache: 'no-store'
+      cache: 'no-store',
+      signal: timeout(25000)
     });
   } catch {
     throw new Error('Tidak bisa terhubung ke server.');
@@ -56,9 +66,10 @@ export async function logout() {
   } catch {}
 }
 
+// null = belum bisa dicek (sinyal/server), bukan berarti belum login.
 export async function fetchSession() {
   try {
-    const res = await fetch('/api/auth/session', { cache: 'no-store' });
+    const res = await fetch('/api/auth/session', { cache: 'no-store', signal: timeout(15000) });
     if (!res.ok) return null;
     return await res.json();
   } catch {

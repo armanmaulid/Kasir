@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Modal from './Modal.js';
 import { api } from './api-client.js';
+import { DecimalInput } from './NumberInput.js';
 
 export default function RestockModal({ product, onClose, onDone }) {
   const [qty, setQty] = useState('');
@@ -31,8 +32,8 @@ export default function RestockModal({ product, onClose, onDone }) {
         <strong>{product.name}</strong> — stok sekarang {product.stock} {product.unit}.
       </p>
       <label className="lbl" htmlFor="restock-qty">Jumlah tambahan ({product.unit})</label>
-      <input id="restock-qty" type="number" min="0" step="any" required value={qty}
-        placeholder="Mis. 10" onChange={(e) => { setQty(e.target.value); if (err) setErr(''); }} />
+      <DecimalInput id="restock-qty" required value={qty}
+        placeholder="Mis. 10" onChange={(v) => { setQty(v); if (err) setErr(''); }} />
       {err && <div className="errtext" role="alert">{err}</div>}
       <div className="modal-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Menyimpan...' : '+ Tambah Stok'}</button>

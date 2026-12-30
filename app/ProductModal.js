@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from './api-client.js';
 import Modal from './Modal.js';
 import Thumb from './Thumb.js';
+import { DecimalInput, MoneyInput } from './NumberInput.js';
 import { compressImage, fileSize } from './photo.js';
 
 const DEFAULT_UNITS = ['kg', 'liter', 'pcs', 'bungkus', 'karung', 'botol', 'sachet', 'dus'];
@@ -76,8 +77,8 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
       <div className="form-row">
         <div>
           <label className="lbl" htmlFor="pm-price">Harga jual (Rp)</label>
-          <input id="pm-price" type="number" min="0" step="any" placeholder="Mis. 12000" required value={f.price}
-            onChange={(e) => setF({ ...f, price: e.target.value })} />
+          <MoneyInput id="pm-price" placeholder="Mis. 12.000" required value={f.price}
+            onChange={(v) => setF((old) => ({ ...old, price: v }))} />
         </div>
         <div>
           <label className="lbl" htmlFor="pm-unit">Satuan</label>
@@ -87,19 +88,19 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
         </div>
       </div>
       <label className="lbl" htmlFor="pm-stock">Stok</label>
-      <input id="pm-stock" type="number" min="0" step="any" placeholder="Mis. 5" required value={f.stock}
-        onChange={(e) => setF({ ...f, stock: e.target.value })} />
+      <DecimalInput id="pm-stock" placeholder="Mis. 5" required value={f.stock}
+        onChange={(v) => setF((old) => ({ ...old, stock: v }))} />
       <div className="hint">Isi stok sesuai jumlah fisik saat ini untuk koreksi stok opname.</div>
       <label className="lbl" htmlFor="pm-desc">Deskripsi</label>
       <textarea id="pm-desc" rows={2} maxLength={1000} value={f.description} onChange={set('description')} />
       <div className="form-row">
         <div>
           <label className="lbl" htmlFor="pm-cost">Harga beli (Rp)</label>
-          <input id="pm-cost" type="number" min="0" step="any" value={f.cost} onChange={set('cost')} />
+          <MoneyInput id="pm-cost" value={f.cost} onChange={(v) => setF((old) => ({ ...old, cost: v }))} />
         </div>
         <div>
           <label className="lbl" htmlFor="pm-min">Batas stok menipis</label>
-          <input id="pm-min" type="number" min="0" step="any" value={f.min_stock} onChange={set('min_stock')} />
+          <DecimalInput id="pm-min" value={f.min_stock} onChange={(v) => setF((old) => ({ ...old, min_stock: v }))} />
         </div>
       </div>
       <label className="lbl" htmlFor="pm-barcode">Barcode</label>
