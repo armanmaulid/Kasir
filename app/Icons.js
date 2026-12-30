@@ -1,5 +1,7 @@
 // Kumpulan ikon garis sederhana (inline SVG, mengikuti warna teks).
 const PATHS = {
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth={3} />,
+  minus: <path d="M5 12h14" />,
   truck: (
     <>
       <path d="M3 6h11v11H3z" /><path d="M14 10h4l3 3v4h-7" />

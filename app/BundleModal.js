@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from './api-client.js';
 import Modal from './Modal.js';
 import Icon from './Icons.js';
+import { DecimalInput, MoneyInput } from './NumberInput.js';
 
 const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 
@@ -67,8 +68,7 @@ export default function BundleModal({ products, bundle = null, onClose, onSaved 
               <option value="">Pilih barang...</option>
               {products.map((p2) => <option key={p2.id} value={p2.id}>{p2.name}</option>)}
             </select>
-            <input type="number" min="0" step="any" value={r.qty} aria-label="Jumlah"
-              onChange={(e) => setRow(i, { qty: e.target.value })} />
+            <DecimalInput value={r.qty} aria-label="Jumlah" onChange={(v) => setRow(i, { qty: v })} />
             <span className="unit">{p ? p.unit : ''}</span>
             <button type="button" className="icon-btn sm danger-soft" aria-label="Hapus baris"
               disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, k) => k !== i))}>
@@ -82,7 +82,7 @@ export default function BundleModal({ products, bundle = null, onClose, onSaved 
       </button>
 
       <label className="lbl" htmlFor="b-price">Harga paket (Rp)</label>
-      <input id="b-price" type="number" min="0" step="any" required value={price} onChange={(e) => setPrice(e.target.value)} />
+      <MoneyInput id="b-price" required value={price} onChange={setPrice} />
       {normal > 0 && (
         <div className="hint">
           Jika dibeli satuan: {rp(normal)}{' '}

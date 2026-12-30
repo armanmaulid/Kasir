@@ -23,7 +23,6 @@ function Suppliers() {
 
   return (
     <>
-      <h2 className="page-title">Supplier</h2>
       {error && <div className="errbar" role="alert">{error}</div>}
       <form className="panel stack-item" onSubmit={save}>
         <h3 className="panel-title">{f.id ? 'Ubah supplier' : 'Tambah supplier'}</h3>

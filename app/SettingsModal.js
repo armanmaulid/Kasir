@@ -42,7 +42,7 @@ export default function SettingsModal({ settings, onClose, onSaved }) {
           <input id={'s-' + k} type={type} maxLength={300} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
         </div>
       ))}
-      <div className="hint">Tampil di bagian atas aplikasi dan di struk.</div>
+      <div className="hint">Tampil di toko online dan di struk.</div>
       {err && <div className="errtext" role="alert">{err}</div>}
       <div className="modal-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Menyimpan...' : 'Simpan'}</button>

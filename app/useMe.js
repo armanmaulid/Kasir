@@ -8,9 +8,15 @@ export default function useMe(locked = false) {
   const [me, setMe] = useState(null);
   useEffect(() => {
     let alive = true;
+    let retry;
     setMe(null);
-    if (!locked) fetchSession().then((s) => { if (alive) setMe(s?.user || null); });
-    return () => { alive = false; };
+    const load = () => fetchSession().then((s) => {
+      if (!alive) return;
+      if (s) setMe(s.user || null);
+      else retry = setTimeout(load, 3000);
+    });
+    if (!locked) load();
+    return () => { alive = false; clearTimeout(retry); };
   }, [locked]);
   return me;
 }

@@ -28,7 +28,6 @@ function Users({ me }) {
 
   return (
     <>
-      <h2 className="page-title">Pengguna</h2>
       {msg && <div className={msg.err ? 'errbar' : 'hint'} role="status">{msg.text}</div>}
       <form className="panel stack-item" onSubmit={(e) => { e.preventDefault(); run(() => post(f), () => setF(EMPTY)); }}>
         <h3 className="panel-title">Tambah admin / kasir</h3>

@@ -8,11 +8,12 @@ import AppShell from '../AppShell.js';
 import LoginScreen from '../LoginScreen.js';
 import ProductModal from '../ProductModal.js';
 import BundleModal from '../BundleModal.js';
-import SettingsModal from '../SettingsModal.js';
 import ConfirmDialog from '../ConfirmDialog.js';
+import useMe from '../useMe.js';
+import Thumb from '../Thumb.js';
+import RestockModal from '../RestockModal.js';
+import { clearCart } from '../cart-store.js';
 import { rp } from '../format.js';
-
-const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 function bundleStock(bundle, byId) {
   if (!bundle.items.length) return 0;
@@ -32,12 +33,13 @@ export default function ProdukPage() {
   const [locked, setLocked] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
-  const [showSettings, setShowSettings] = useState(false);
   const [productModal, setProductModal] = useState(null); // null | { product: object|null }
   const [bundleModal, setBundleModal] = useState(null);   // null | { bundle: object|null }
   const [confirm, setConfirm] = useState(null);
+  const [restockTarget, setRestockTarget] = useState(null);
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
+  const me = useMe(locked);
 
   const notify = useCallback((msg, tone = 'ok') => {
     setToast({ msg, tone });
@@ -75,6 +77,7 @@ export default function ProdukPage() {
   useEffect(() => { document.title = 'Produk & Paket - ' + settings.name; }, [settings.name]);
 
   async function handleLogout() {
+    clearCart(me?.id);
     await logout();
     setProducts([]);
     setBundles([]);
@@ -131,7 +134,15 @@ export default function ProdukPage() {
     return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
   }
 
-  if (!loaded) {
+  if (loaded && me && me.role !== 'admin') {
+    return (
+      <AppShell store={settings} active="produk" subtitle="Khusus admin" onLogout={handleLogout}>
+        <main className="page page-manage"><p>Halaman ini khusus admin.</p></main>
+      </AppShell>
+    );
+  }
+
+  if (!loaded || !me) {
     return (
       <div className="splash">
         <div className="splash-inner">
@@ -146,14 +157,12 @@ export default function ProdukPage() {
 
   return (
     <>
-      <AppShell store={settings} active="produk" subtitle="Kelola produk & paket"
-        onSettings={() => setShowSettings(true)} onLogout={handleLogout}>
+      <AppShell store={settings} active="produk" subtitle="Kelola produk & paket" onLogout={handleLogout}>
         {error && <div className="errbar" role="alert">{error}</div>}
 
         <main className="page page-manage">
           <div className="manage-head">
             <div>
-              <h2 className="page-title">Produk &amp; Paket</h2>
               <p className="page-subtitle">Atur nama, harga, stok, satuan, dan isi paket. Perubahan langsung tampil di kasir.</p>
             </div>
             <div className="manage-actions">
@@ -187,10 +196,10 @@ export default function ProdukPage() {
                 <div className="manage-list">
                   {products.map((p) => {
                     const out = p.stock <= 0;
-                    const low = p.stock <= 5;
+                    const low = p.stock <= p.min_stock;
                     return (
                       <div className="manage-row" key={p.id}>
-                        <div className="product-thumb" aria-hidden="true">{initials(p.name)}</div>
+                        <Thumb name={p.name} image={p.image_url} />
                         <div className="manage-main">
                           <div className="pname">{p.name}</div>
                           <div className="manage-meta">{rp(p.price)} / {p.unit}</div>
@@ -199,6 +208,10 @@ export default function ProdukPage() {
                           {out ? 'Habis' : low ? 'Menipis' : 'Stok'} · {p.stock} {p.unit}
                         </span>
                         <div className="manage-btns">
+                          <button type="button" className="btn btn-secondary btn-sm" aria-label={`Tambah stok ${p.name}`}
+                            onClick={() => setRestockTarget(p)}>
+                            <Icon name="plus" size={15} /> Stok
+                          </button>
                           <button type="button" className="btn btn-ghost btn-sm" aria-label={`Edit ${p.name}`}
                             onClick={() => setProductModal({ product: p })}>
                             <Icon name="edit" size={15} /> Edit
@@ -289,9 +302,9 @@ export default function ProdukPage() {
             notify(edited ? 'Paket diperbarui' : 'Paket dibuat');
           }} />
       )}
-      {showSettings && (
-        <SettingsModal settings={settings} onClose={() => setShowSettings(false)}
-          onSaved={(s) => { setSettings(s); setShowSettings(false); notify('Info toko disimpan'); }} />
+      {restockTarget && (
+        <RestockModal product={restockTarget} onClose={() => setRestockTarget(null)}
+          onDone={(already) => { setRestockTarget(null); refresh(); notify(already ? `Stok sudah ditambah ${String(already).replace('.', ',')} pada percobaan pertama, tidak ditambah lagi.` : 'Stok ditambah'); }} />
       )}
       {confirm && (
         <ConfirmDialog title={confirm.title} message={confirm.message} confirmLabel={confirm.confirmLabel}

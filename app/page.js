@@ -6,20 +6,36 @@ import Logo from './Logo.js';
 import Icon from './Icons.js';
 import AppShell from './AppShell.js';
 import LoginScreen from './LoginScreen.js';
-import SettingsModal from './SettingsModal.js';
-import BundleModal from './BundleModal.js';
 import Receipt from './Receipt.js';
-import Modal from './Modal.js';
 import ConfirmDialog from './ConfirmDialog.js';
-import RestockModal from './RestockModal.js';
-import ProductModal from './ProductModal.js';
+import Thumb from './Thumb.js';
+import { DecimalInput } from './NumberInput.js';
 import useMe from './useMe.js';
+import { readCart, writeCart, clearCart, newRequestId } from './cart-store.js';
 import { rp } from './format.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const stepOf = (unit) => (['kg', 'liter', 'l'].includes(String(unit).toLowerCase()) ? 0.5 : 1);
-const DEFAULT_UNITS = ['kg', 'liter', 'pcs', 'bungkus', 'karung', 'botol', 'sachet', 'dus'];
-const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const num = (n) => n.toLocaleString('id-ID');
+const FILTERS = [['semua', 'Semua'], ['terlaris', 'Terlaris'], ['paket', 'Paket'], ['menipis', 'Menipis']];
+
+// Saran uang diterima: pecahan bulat di atas total.
+function cashSuggestions(total) {
+  const out = [5000, 10000, 20000, 50000, 100000].map((n) => Math.ceil(total / n) * n).filter((v) => v > total);
+  return [...new Set(out)].slice(0, 3);
+}
+
+// Sisa keranjang setelah dikurangi barang yang ternyata sudah tercatat.
+function unsold(cart, sold) {
+  const left = { ...cart };
+  for (const it of sold || []) {
+    const key = (it.type === 'bundle' ? 'b:' : 'p:') + it.id;
+    const q = round2((left[key] || 0) - it.qty);
+    if (q > 0) left[key] = q;
+    else delete left[key];
+  }
+  return left;
+}
 
 // Stok sebuah paket = berapa set lengkap yang masih bisa dibuat dari stok barang isinya.
 function bundleStock(bundle, byId) {
@@ -46,16 +62,42 @@ export default function Page() {
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [payment, setPayment] = useState('tunai');
-  const [today, setToday] = useState('');
-  const [showSettings, setShowSettings] = useState(false);
-  const [showBundle, setShowBundle] = useState(false);
-  const [showAdd, setShowAdd] = useState(false);
+  const [filter, setFilter] = useState('semua');
+  const [topIds, setTopIds] = useState(null);
+  const [showPay, setShowPay] = useState(false); // layar bayar di HP
   const [locked, setLocked] = useState(false);
   const [toast, setToast] = useState(null);
   const [confirm, setConfirm] = useState(null);
-  const [restockTarget, setRestockTarget] = useState(null);
+  const [txn, setTxn] = useState(null); // { id, pending }: satu keranjang = satu transaksi
+  const [owner, setOwner] = useState(null); // akun pemilik keranjang yang sedang tampil
+  const [online, setOnline] = useState(true);
+  const version = useRef(null); // kode keadaan data terakhir dari /api/sync
+  const queue = useRef(Promise.resolve());
+  const waiting = useRef(0);
   const toastTimer = useRef(null);
-  const isAdmin = useMe(locked)?.role === 'admin';
+  const searchRef = useRef(null);
+  const inFlight = useRef(false);
+  const checkoutRef = useRef(null);
+  const me = useMe(locked);
+  const isAdmin = me?.role === 'admin';
+
+  useEffect(() => {
+    if (!me || me.id === owner) return;
+    const saved = readCart(me.id);
+    setCart(saved.cart || {});
+    setPaid(saved.paid || '');
+    setPayment(saved.payment || 'tunai');
+    setTxn(saved.txn || null);
+    setOwner(me.id);
+  }, [me, owner]);
+
+  useEffect(() => {
+    if (owner) writeCart(owner, { cart, paid, payment, txn });
+  }, [owner, cart, paid, payment, txn]);
+
+  useEffect(() => {
+    if (txn && !Object.keys(cart).length) setTxn(null);
+  }, [cart, txn]);
 
   const notify = useCallback((msg, tone = 'error') => {
     setToast({ msg, tone });
@@ -75,34 +117,106 @@ export default function Page() {
       setSales(s);
       setSettings(st.settings);
       setError('');
+      setLoaded(true);
+      return true;
     } catch (e) {
       if (e.authRequired) { setLocked(true); setError(''); }
       else setError(e.message);
-    } finally {
-      setLoaded(true);
+      return false;
     }
   }, []);
 
+  // Tanya "ada perubahan?" dulu; data lengkap diambil hanya kalau ada. Paling banyak satu antrean.
+  const sync = useCallback(() => {
+    if (waiting.current > 1) return queue.current;
+    waiting.current += 1;
+    const run = async () => {
+      const ask = api('/api/sync').then((r) => r.v);
+      try {
+        if (version.current === null) { // pertama kali: jangan menunggu, ambil sekalian
+          const [v, ok] = await Promise.all([ask.catch(() => null), refresh()]);
+          if (ok) version.current = v;
+          return;
+        }
+        const v = await ask;
+        if (v === version.current) setError('');
+        else if (await refresh()) version.current = v;
+      } catch (e) {
+        if (e.authRequired) { setLocked(true); setError(''); }
+        else setError(e.message);
+      }
+    };
+    queue.current = queue.current.then(run).finally(() => { waiting.current -= 1; });
+    return queue.current;
+  }, [refresh]);
+
   useEffect(() => {
-    setToday(new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }));
     const onLock = () => setLocked(true);
     window.addEventListener('kasir:locked', onLock);
     return () => window.removeEventListener('kasir:locked', onLock);
   }, []);
 
   useEffect(() => {
+    if (locked) { version.current = null; return; }
+    sync();
+  }, [sync, locked]);
+
+  useEffect(() => {
     if (locked) return;
-    refresh();
-    const t = setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 5000); // sinkron antar perangkat tiap 5 detik
-    const onVis = () => { if (document.visibilityState === 'visible') refresh(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
-  }, [refresh, locked]);
+    const tick = () => { if (document.visibilityState === 'visible') sync(); };
+    const t = setInterval(tick, loaded ? 10000 : 3000); // belum ada data: coba lebih sering
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('online', tick);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); window.removeEventListener('online', tick); };
+  }, [sync, locked, loaded]);
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
+  }, []);
 
   useEffect(() => { document.title = settings.name; }, [settings.name]);
 
+  useEffect(() => {
+    if (filter === 'terlaris') api('/api/sales/top').then((r) => setTopIds(r.ids)).catch((e) => { if (!e.authRequired) notify(e.message); });
+  }, [filter, sales.count, notify]);
+
+  // Di komputer, kursor langsung ada di kotak cari.
+  useEffect(() => {
+    if (loaded && !locked && window.matchMedia('(min-width: 901px)').matches) searchRef.current?.focus();
+  }, [loaded, locked]);
+
+  // Layar bayar di HP ikut tombol kembali.
+  useEffect(() => {
+    const onPop = () => setShowPay(false);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const openPay = () => { searchRef.current?.blur(); window.history.pushState({ kasirPay: true }, ''); setShowPay(true); };
+  const closePay = useCallback(() => {
+    if (window.history.state?.kasirPay) window.history.back();
+    setShowPay(false);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'F9' || document.querySelector('[role=dialog]')) return;
+      e.preventDefault();
+      checkoutRef.current?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   async function handleLogout() {
+    clearCart(owner);
     await logout();
+    setOwner(null);
+    setTxn(null);
+    setPayment('tunai');
     setProducts([]);
     setBundles([]);
     setSales({ count: 0, total: 0, recent: [] });
@@ -116,7 +230,6 @@ export default function Page() {
 
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
   const bundleById = useMemo(() => Object.fromEntries(bundles.map((b) => [b.id, b])), [bundles]);
-  const units = useMemo(() => [...new Set([...DEFAULT_UNITS, ...products.map((p) => p.unit)])], [products]);
 
   // Baris keranjang: barang biasa atau paket, dengan batas stok masing-masing.
   const cartItems = useMemo(() => {
@@ -139,7 +252,6 @@ export default function Page() {
   }, [cart, byId, bundleById]);
 
   const total = cartItems.reduce((s, c) => s + c.price * c.qty, 0);
-  const itemCount = cartItems.reduce((s, c) => s + c.qty, 0);
   const paidNum = payment === 'transfer' || paid === '' ? NaN : Number(paid);
 
   function addToCart(key, name, unit, max, step) {
@@ -157,54 +269,33 @@ export default function Page() {
     setCart({ ...cart, [c.key]: q });
   }
 
+  // Tombol +/- : paket per 1, barang timbang per 0,5.
+  function stepQty(key, dir) {
+    const [type, id] = key.split(':');
+    const p = type === 'p' ? byId[id] : bundleById[id];
+    if (!p) return;
+    const step = type === 'p' ? stepOf(p.unit) : 1;
+    if (dir > 0) {
+      const max = type === 'p' ? p.stock : bundleStock(p, byId);
+      return addToCart(key, p.name, type === 'p' ? p.unit : 'paket', max, step);
+    }
+    const next = round2((cart[key] || 0) - step);
+    if (next > 0) setCart({ ...cart, [key]: next });
+    else removeFromCart(key);
+  }
+
   function removeFromCart(key) {
     const c = { ...cart };
     delete c[key];
     setCart(c);
   }
 
-  function askRemoveProduct(p) {
-    setConfirm({
-      title: 'Hapus Barang',
-      message: `Hapus "${p.name}" dari daftar? Tindakan ini tidak bisa dibatalkan.`,
-      confirmLabel: 'Hapus',
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await api(`/api/products/${p.id}`, { method: 'DELETE' });
-          removeFromCart('p:' + p.id);
-          await refresh();
-        } catch (err) {
-          if (!err.authRequired) notify(err.message);
-        }
-        setConfirm(null);
-      }
-    });
-  }
-
-  function askRemoveBundle(b) {
-    setConfirm({
-      title: 'Hapus Paket',
-      message: `Hapus paket "${b.name}"? Barang isinya tidak ikut terhapus.`,
-      confirmLabel: 'Hapus',
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await api(`/api/bundles/${b.id}`, { method: 'DELETE' });
-          removeFromCart('b:' + b.id);
-          await refresh();
-        } catch (err) {
-          if (!err.authRequired) notify(err.message);
-        }
-        setConfirm(null);
-      }
-    });
-  }
-
   function askClearCart() {
     setConfirm({
       title: 'Kosongkan Keranjang',
-      message: 'Semua barang di keranjang dan nominal uang diterima akan dihapus.',
+      message: txn?.pending
+        ? 'Transaksi ini mungkin sudah tersimpan. Cek menu Riwayat dulu sebelum mengosongkan.'
+        : 'Semua barang di keranjang dan nominal uang diterima akan dihapus.',
       confirmLabel: 'Kosongkan',
       danger: true,
       onConfirm: () => { setCart({}); setPaid(''); setConfirm(null); }
@@ -215,27 +306,71 @@ export default function Page() {
     const items = cartItems.filter((x) => x.qty > 0).map((x) => ({ type: x.type, id: x.id, qty: x.qty }));
     if (!items.length) return notify('Keranjang masih kosong.');
     if (!Number.isNaN(paidNum) && paidNum < total) return notify('Uang diterima kurang dari total.');
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
+    const id = txn?.id || newRequestId();
+    const attempt = { id, pending: true };
+    setTxn(attempt);
+    // Disimpan sebelum dikirim, supaya reload di tengah proses tetap memakai nomor yang sama.
+    if (owner) writeCart(owner, { cart, paid, payment, txn: attempt });
     try {
       const r = await api('/api/checkout', {
         method: 'POST',
-        body: JSON.stringify({ items, payment, paid: Number.isNaN(paidNum) ? null : paidNum })
+        body: JSON.stringify({ items, payment, paid: Number.isNaN(paidNum) ? null : paidNum, requestId: id })
       });
+      if (!r.sale) throw Object.assign(new Error('Jawaban server tidak lengkap.'), { unknown: true });
       setReceipt({ sale: r.sale, paid: r.paid, store: settings });
-      setCart({});
+      const left = r.repeated ? unsold(cart, r.sold) : {};
+      setCart(left);
+      setTxn(null);
       setPaid('');
       setPayment('tunai');
-      await refresh();
+      if (r.repeated) {
+        notify(Object.keys(left).length
+          ? 'Transaksi sebelumnya sudah tersimpan. Barang tambahan masih di keranjang.'
+          : 'Transaksi ini sudah tersimpan, tidak dicatat dua kali.', 'success');
+      }
+      await sync();
     } catch (err) {
+      if (err.code === 'VOIDED') setTxn(null);
+      else if (!err.unknown) setTxn({ id, pending: false });
       if (!err.authRequired) notify(err.message);
-      await refresh();
+      await sync();
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
+  checkoutRef.current = locked ? null : () => { if (cartItems.length) checkout(); };
+
+  useEffect(() => {
+    if (showPay && !cartItems.length) closePay();
+  }, [showPay, cartItems.length, closePay]);
 
   const q = search.trim().toLowerCase();
   const list = products.filter((p) => p.name.toLowerCase().includes(q) || (q && p.barcode.toLowerCase() === q));
+  const bundleList = bundles.filter((b) => b.name.toLowerCase().includes(q));
+
+  const productTile = (p) => ({
+    key: 'p:' + p.id, name: p.name, price: p.price, unit: p.unit, max: p.stock, image: p.image_url,
+    low: p.stock <= p.min_stock
+  });
+  const bundleTile = (b) => ({
+    key: 'b:' + b.id, name: b.name, price: b.price, unit: 'paket', max: bundleStock(b, byId), bundle: true,
+    low: bundleStock(b, byId) <= 2,
+    contents: b.items.map((it) => `${it.qty} ${byId[it.product_id]?.unit || ''} ${byId[it.product_id]?.name || '(barang dihapus)'}`).join(', ')
+  });
+  // Saat mencari, semua barang dan paket ikut dicari, apa pun filternya.
+  const tiles = q || filter === 'semua' ? [...list.map(productTile), ...bundleList.map(bundleTile)]
+    : filter === 'paket' ? bundles.map(bundleTile)
+    : filter === 'menipis' ? products.filter((p) => p.stock <= p.min_stock).map(productTile)
+    : (topIds || []).filter((id) => byId[id]).map((id) => productTile(byId[id]));
+  const emptyText = q ? ['Barang tidak ditemukan', 'Coba kata kunci lain.']
+    : filter === 'paket' ? ['Belum ada paket', 'Paket dibuat di Kelola toko, Produk & paket.']
+    : filter === 'menipis' ? ['Stok aman', 'Tidak ada barang yang menipis.']
+    : filter === 'terlaris' ? ['Belum ada data terlaris', 'Terisi setelah ada penjualan dalam 30 hari.']
+    : ['Belum ada barang', isAdmin ? 'Tambahkan di Kelola toko, Produk & paket.' : 'Minta admin menambahkan barang.'];
 
   // Scanner barcode mengetik kode lalu Enter
   function onScan(e) {
@@ -245,7 +380,18 @@ export default function Page() {
     addToCart('p:' + p.id, p.name, p.unit, p.stock, stepOf(p.unit));
     setSearch('');
   }
-  const bundleList = bundles.filter((b) => b.name.toLowerCase().includes(q));
+
+  // Saat sedang mengetik di kotak cari, menyentuh barang tidak menutup keyboard (tampilan tidak bergeser).
+  const keepKeyboard = (e) => { if (document.activeElement === searchRef.current) e.preventDefault(); };
+
+  // Seluruh baris barang bisa disentuh untuk menambah, bukan hanya tombol +.
+  function tapTile(e, t) {
+    if (!e.target.closest('button')) {
+      if (t.max <= 0) return;
+      stepQty(t.key, 1);
+    }
+    if (search && document.activeElement === searchRef.current) searchRef.current.select(); // siap mengetik barang berikutnya
+  }
 
   let changeClass = 'changebox';
   let changeLabel = 'Kembalian';
@@ -255,288 +401,208 @@ export default function Page() {
     else { changeClass += ' short'; changeLabel = 'Uang Kurang'; changeValue = total - paidNum; }
   }
 
-  if (!loaded) {
+  if (locked) {
+    return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
+  }
+
+  if (!loaded || !owner) {
     return (
       <div className="splash">
         <div className="splash-inner">
           <Logo size={56} />
           <div className="splash-name">{settings.name}</div>
           <div className="splash-spin" aria-hidden="true" />
-          <p>Memuat data toko...</p>
+          <p role="status">{error || !online ? 'Belum bisa terhubung. Mencoba lagi...' : 'Memuat data toko...'}</p>
         </div>
       </div>
     );
   }
 
-  if (locked) {
-    return <LoginScreen storeName={settings.name} onUnlocked={() => { setLoaded(false); setLocked(false); }} />;
-  }
-
   return (
     <>
-      <AppShell store={settings} active="kasir" subtitle={today}
-        onSettings={() => setShowSettings(true)} onLogout={handleLogout}>
-        {error && <div className="errbar" role="alert">{error}</div>}
+      <AppShell store={settings} active="kasir" bare onLogout={handleLogout}>
+        <main className="pos">
+          <div className="pos-main">
+            <header className="pos-head">
+              <div className="pos-brand"><Logo size={34} /><h1>Kasir</h1></div>
+              <span>{me ? `${me.name} · ` : ''}{settings.name}</span>
+            </header>
 
-        <main className="page page-pos">
-          <div className="pos-grid">
-            <div className="pos-catalog">
-              <section className="panel">
-                <div className="panel-head">
-                  <div>
-                    <h2 className="panel-title">Daftar Barang</h2>
-                    <p className="panel-sub">{list.length} dari {products.length} produk</p>
-                  </div>
-                  {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowAdd(true)}>
-                    <Icon name="plus" size={16} /> Tambah Barang
-                  </button>}
-                </div>
-
-                <div className="search-box">
-                  <Icon name="search" size={18} />
-                  <input placeholder="Cari nama atau scan barcode..." onKeyDown={onScan} aria-label="Cari barang atau paket"
-                    value={search} onChange={(e) => setSearch(e.target.value)} />
-                  {search && (
-                    <button type="button" className="search-clear" aria-label="Hapus pencarian" onClick={() => setSearch('')}>
-                      <Icon name="close" size={15} />
-                    </button>
-                  )}
-                </div>
-
-                {!list.length ? (
-                  <div className="empty-state">
-                    <div className="empty-icon"><Icon name="box" size={26} /></div>
-                    <div>
-                      <strong>{products.length ? 'Barang tidak ditemukan' : 'Belum ada barang'}</strong>
-                      <p>{products.length ? 'Coba kata kunci lain atau hapus pencarian.' : 'Tambahkan barang pertama agar bisa mulai berjualan.'}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="product-grid">
-                    {list.map((p) => {
-                      const out = p.stock <= 0;
-                      const low = p.stock <= 5;
-                      return (
-                        <article className={'product-card' + (out ? ' is-out' : '')} key={p.id}>
-                          <div className="product-top">
-                            <div className="product-thumb" aria-hidden="true">{initials(p.name)}</div>
-                            <div className="product-title">
-                              <div className="pname">{p.name}</div>
-                              <div className="pprice">{rp(p.price)} <span>/ {p.unit}</span></div>
-                            </div>
-                          </div>
-                          <div className="stockrow">
-                            <span className={'stock-pill' + (out ? ' out' : low ? ' low' : '')}>
-                              {out ? 'Habis' : low ? 'Menipis' : 'Stok'} · {p.stock} {p.unit}
-                            </span>
-                            {isAdmin && <button type="button" className="linkmini" aria-label={`Tambah stok ${p.name}`} onClick={() => setRestockTarget(p)}>
-                              <Icon name="plus" size={13} /> Stok
-                            </button>}
-                          </div>
-                          <div className="card-actions">
-                            <button type="button" className="btn btn-primary add-btn" disabled={out}
-                              onClick={() => addToCart('p:' + p.id, p.name, p.unit, p.stock, stepOf(p.unit))}>
-                              {out ? 'Habis' : <><Icon name="plus" size={16} /> Tambah</>}
-                            </button>
-                            {isAdmin && <button type="button" className="icon-btn danger-soft" aria-label={`Hapus ${p.name}`} title="Hapus barang"
-                              onClick={() => askRemoveProduct(p)}><Icon name="trash" size={16} /></button>}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
+            <div className="pos-top">
+              {(error || !online) && (
+                <div className="errbar" role="alert">{online ? error : 'Tidak ada koneksi. Keranjang tetap tersimpan.'}</div>
+              )}
+              <div className="search-box">
+                <Icon name="search" size={20} />
+                <input ref={searchRef} placeholder="Cari nama barang" onKeyDown={onScan} aria-label="Cari barang atau paket" enterKeyHint="search"
+                  value={search} onChange={(e) => setSearch(e.target.value)} />
+                {search && (
+                  <button type="button" className="search-clear" aria-label="Hapus pencarian" onMouseDown={keepKeyboard}
+                    onClick={() => { setSearch(''); searchRef.current?.focus(); }}>
+                    <Icon name="close" size={15} />
+                  </button>
                 )}
-              </section>
-
-              <section className="panel">
-                <div className="panel-head">
-                  <div>
-                    <h2 className="panel-title">Paket / Set Barang</h2>
-                    <p className="panel-sub">Gabungkan beberapa barang dengan satu harga</p>
-                  </div>
-                  {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowBundle(true)}>
-                    <Icon name="plus" size={16} /> Buat Paket
-                  </button>}
-                </div>
-
-                {!bundleList.length ? (
-                  <div className="empty-state">
-                    <div className="empty-icon"><Icon name="package" size={26} /></div>
-                    <div>
-                      <strong>{bundles.length ? 'Paket tidak ditemukan' : 'Belum ada paket'}</strong>
-                      <p>{bundles.length ? 'Coba kata kunci lain atau hapus pencarian.' : 'Contoh: Paket Bumbu Dapur berisi beberapa barang dengan satu harga.'}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="product-grid">
-                    {bundleList.map((b) => {
-                      const stock = bundleStock(b, byId);
-                      const out = stock <= 0;
-                      const low = stock <= 2;
-                      return (
-                        <article className={'product-card bundle-card' + (out ? ' is-out' : '')} key={b.id}>
-                          <div className="product-top">
-                            <div className="product-thumb bundle" aria-hidden="true"><Icon name="package" size={20} /></div>
-                            <div className="product-title">
-                              <div className="pname">{b.name} <span className="badge">PAKET</span></div>
-                              <div className="pprice">{rp(b.price)} <span>/ paket</span></div>
-                            </div>
-                          </div>
-                          <ul className="contents">
-                            {b.items.map((it, i) => (
-                              <li key={i}>{it.qty} {byId[it.product_id]?.unit} {byId[it.product_id]?.name || '(barang dihapus)'}</li>
-                            ))}
-                          </ul>
-                          <div className="stockrow">
-                            <span className={'stock-pill' + (out ? ' out' : low ? ' low' : '')}>
-                              {out ? 'Habis' : low ? 'Menipis' : 'Stok'} · {stock} paket
-                            </span>
-                          </div>
-                          <div className="card-actions">
-                            <button type="button" className="btn btn-primary add-btn" disabled={out}
-                              onClick={() => addToCart('b:' + b.id, b.name, 'paket', stock, 1)}>
-                              {out ? 'Habis' : <><Icon name="plus" size={16} /> Tambah</>}
-                            </button>
-                            {isAdmin && <button type="button" className="icon-btn danger-soft" aria-label={`Hapus paket ${b.name}`} title="Hapus paket"
-                              onClick={() => askRemoveBundle(b)}><Icon name="trash" size={16} /></button>}
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
+              </div>
+              <div className="filters">
+                {FILTERS.map(([key, label]) => (
+                  <button type="button" key={key} className="fchip" aria-pressed={filter === key} onMouseDown={keepKeyboard}
+                    onClick={() => { setFilter(key); setSearch(''); }}>{label}</button>
+                ))}
+                <a className="today-link" href="/riwayat">Hari ini: {sales.count} transaksi · {rp(sales.total)}</a>
+              </div>
             </div>
 
-            <aside className="pos-side">
-              <section className="panel order-panel" id="keranjang">
-                <div className="panel-head">
-                  <div>
-                    <h2 className="panel-title">Keranjang</h2>
-                    <p className="panel-sub">{cartItems.length ? `${itemCount.toLocaleString('id-ID')} item dipilih` : 'Belum ada item'}</p>
-                  </div>
-                  {cartItems.length > 0 && (
-                    <button type="button" className="btn-text danger" onClick={askClearCart}>Kosongkan</button>
-                  )}
-                </div>
-
-                {!cartItems.length ? (
-                  <div className="cart-empty">
-                    <div className="cart-empty-icon"><Icon name="wallet" size={26} /></div>
-                    <strong>Keranjang masih kosong</strong>
-                    <p>Tekan Tambah pada barang di katalog untuk memulai transaksi.</p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="cart-list">
-                      {cartItems.map((c) => (
-                        <div className="cart-item" key={c.key}>
-                          <div className="cart-info">
-                            <div className="cart-name">{c.name}</div>
-                            <div className="cart-meta">{rp(c.price)} / {c.unit}</div>
-                            {c.contents && <div className="cart-contents">Isi: {c.contents.join(', ')}</div>}
-                          </div>
-                          <div className="cart-ctrl">
-                            <input className="qty" type="number" min="0" step={c.type === 'bundle' ? 1 : 'any'} value={c.qty}
-                              aria-label={`Jumlah ${c.name}`} onChange={(e) => setQty(c, e.target.value)} />
-                            <span className="cart-unit">{c.unit}</span>
-                            <button type="button" className="icon-btn sm danger-soft" aria-label={`Hapus ${c.name} dari keranjang`} title="Hapus dari keranjang"
-                              onClick={() => removeFromCart(c.key)}><Icon name="close" size={15} /></button>
-                          </div>
-                          <div className="sub">{rp(c.price * c.qty)}</div>
+            {!tiles.length ? (
+              <div className="empty-state tiles-empty">
+                <div className="empty-icon"><Icon name="box" size={26} /></div>
+                <div><strong>{emptyText[0]}</strong><p>{emptyText[1]}</p></div>
+              </div>
+            ) : (
+              <div className="tiles">
+                {tiles.map((t) => {
+                  const out = t.max <= 0;
+                  const qty = cart[t.key] || 0;
+                  return (
+                    <article className={'tile' + (qty ? ' in-cart' : '') + (out ? ' is-out' : '')} key={t.key}
+                      onMouseDown={keepKeyboard} onClick={(e) => tapTile(e, t)}>
+                      <Thumb name={t.name} image={t.image} bundle={t.bundle} />
+                      <div className="tile-text">
+                        <div className="tile-name">{t.name}{t.bundle && <span className="badge">PAKET</span>}</div>
+                        <div className="tile-meta">
+                          <strong>{rp(t.price)}{t.unit !== 'pcs' && !t.bundle ? ` / ${t.unit}` : ''}</strong>
+                          {' · '}
+                          <span className={out ? 'is-empty' : t.low ? 'is-low' : ''}>
+                            {out ? 'habis' : t.low ? `menipis: ${num(t.max)}` : `stok ${num(t.max)}`}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="pay">
-                      <div className="totalbox">
-                        <div className="label">Total Bayar</div>
-                        <div className="amount">{rp(total)}</div>
+                        {t.contents && <div className="tile-contents">{t.contents}</div>}
                       </div>
-                      <label className="lbl" htmlFor="payment">Pembayaran</label>
-                      <select id="payment" value={payment} onChange={(e) => setPayment(e.target.value)}>
-                        <option value="tunai">Tunai</option><option value="transfer">Transfer</option>
-                      </select>
-                      {payment === 'tunai' && <div className="paidbox">
-                        <label htmlFor="paid">Uang Diterima (Nominal)</label>
-                        <div className="paidwrap">
-                          <span>Rp</span>
-                          <input id="paid" type="text" inputMode="numeric" autoComplete="off" placeholder="0"
-                            value={paid === '' ? '' : Number(paid).toLocaleString('id-ID')}
-                            onChange={(e) => setPaid(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} />
-                        </div>
-                        <div className="quick">
-                          <button type="button" className="chip" onClick={() => setPaid(String(Math.round(total)))}>Uang Pas</button>
-                          {[20000, 50000, 100000].map((n) => (
-                            <button type="button" key={n} className="chip" onClick={() => setPaid(String(n))}>{rp(n)}</button>
-                          ))}
-                        </div>
-                      </div>}
-                      {payment === 'tunai' && <div className={changeClass}>
-                        <div className="label">{changeLabel}</div>
-                        <div className="amount">{rp(changeValue)}</div>
-                      </div>}
-                    </div>
+                      <div className="tile-ctrl">
+                        {qty > 0 && (
+                          <>
+                            <button type="button" className="step less" aria-label={`Kurangi ${t.name}`} onClick={() => stepQty(t.key, -1)}>
+                              <Icon name="minus" size={18} strokeWidth={2.4} />
+                            </button>
+                            <span className="tile-qty">{num(qty)}</span>
+                          </>
+                        )}
+                        <button type="button" className="step add add-btn" aria-label={`Tambah ${t.name}`} disabled={out}
+                          onClick={() => stepQty(t.key, 1)}>
+                          <Icon name="plus" size={18} strokeWidth={2.4} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
-                    <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
-                      {busy ? 'Memproses...' : <><Icon name="check" size={18} /> Checkout</>}
-                    </button>
-                  </>
-                )}
-              </section>
+          <aside className={'cart' + (showPay ? ' open' : '')} id="keranjang" aria-label="Keranjang">
+            <div className="cart-head">
+              <button type="button" className="cart-back" aria-label="Kembali ke daftar barang" onClick={closePay}>
+                <Icon name="arrowleft" size={20} />
+              </button>
+              <h2>Keranjang{cartItems.length ? ` (${cartItems.length})` : ''}</h2>
+              {cartItems.length > 0 && (
+                <button type="button" className="btn-text danger" onClick={askClearCart}>Kosongkan</button>
+              )}
+            </div>
 
-              <section className="panel sales-panel">
-                <div className="panel-head">
-                  <div>
-                    <h2 className="panel-title">Penjualan Hari Ini</h2>
-                    <p className="panel-sub">{today}</p>
-                  </div>
-                  <a className="link-arrow" href="/riwayat">Rekap <Icon name="arrowright" size={14} /></a>
+            <div className="cart-scroll">
+              {!cartItems.length ? (
+                <div className="cart-empty">
+                  <div className="cart-empty-icon"><Icon name="wallet" size={26} /></div>
+                  <strong>Keranjang masih kosong</strong>
+                  <p>Tekan tombol tambah pada barang untuk memulai transaksi.</p>
                 </div>
-                {!sales.count ? (
-                  <div className="sales-empty"><Icon name="receipt" size={20} /> Belum ada transaksi hari ini</div>
-                ) : (
-                  <>
-                    <div className="sales-summary">
-                      <div><span className="sales-count">{sales.count}</span> <span className="sales-count-label">transaksi</span></div>
-                      <strong>{rp(sales.total)}</strong>
+              ) : cartItems.map((c) => (
+                <div className="cart-item" key={c.key}>
+                  <div className="ci-top"><span className="cart-name">{c.name}</span><span className="sub">{rp(c.price * c.qty)}</span></div>
+                  {c.contents && <div className="cart-contents">Isi: {c.contents.join(', ')}</div>}
+                  <div className="ci-bottom">
+                    <span className="cart-meta">{rp(c.price)} / {c.unit}</span>
+                    <div className="cart-ctrl">
+                      <button type="button" className="step less" aria-label={`Kurangi jumlah ${c.name}`} onClick={() => stepQty(c.key, -1)}>
+                        <Icon name="minus" size={16} strokeWidth={2.4} />
+                      </button>
+                      <DecimalInput className="qty" value={c.qty} aria-label={`Jumlah ${c.name}`} onChange={(v) => setQty(c, v)} />
+                      <button type="button" className="step less" aria-label={`Tambah jumlah ${c.name}`} onClick={() => stepQty(c.key, 1)}>
+                        <Icon name="plus" size={16} strokeWidth={2.4} />
+                      </button>
+                      <button type="button" className="ci-remove" aria-label={`Hapus ${c.name} dari keranjang`} title="Hapus dari keranjang"
+                        onClick={() => removeFromCart(c.key)}><Icon name="trash" size={17} /></button>
                     </div>
-                    <div className="sales-list">
-                      {sales.recent.map((s) => (
-                        <div className="sales-row" key={s.id}><span className="sales-time">{s.time}</span><span>{rp(s.total)}</span></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {cartItems.length > 0 && (
+              <div className="cart-foot">
+                <div className="totalbox">
+                  <div className="label">Total Bayar</div>
+                  <div className="amount">{rp(total)}</div>
+                </div>
+                <div className="paytype" role="group" aria-label="Pembayaran">
+                  {[['tunai', 'Tunai'], ['transfer', 'Transfer']].map(([key, label]) => (
+                    <button type="button" key={key} aria-pressed={payment === key} onClick={() => setPayment(key)}>{label}</button>
+                  ))}
+                </div>
+                {payment === 'tunai' && (
+                  <>
+                    <div className="quick">
+                      <button type="button" className="chip" aria-pressed={paid === String(Math.round(total))}
+                        onClick={() => setPaid(String(Math.round(total)))}>Uang pas</button>
+                      {cashSuggestions(total).map((n) => (
+                        <button type="button" key={n} className="chip" aria-pressed={paid === String(n)}
+                          onClick={() => setPaid(String(n))}>{num(n)}</button>
                       ))}
                     </div>
+                    <div className="paidwrap">
+                      <span>Rp</span>
+                      <input id="paid" type="text" inputMode="numeric" autoComplete="off" placeholder="Uang diterima"
+                        aria-label="Uang diterima" value={paid === '' ? '' : num(Number(paid))}
+                        onChange={(e) => setPaid(e.target.value.replace(/\D/g, '').replace(/^0+(?=\d)/, ''))} />
+                    </div>
                   </>
                 )}
-              </section>
-            </aside>
-          </div>
+                <div className="checkout-bar">
+                  {!online && (
+                    <div className="pending-note" role="alert">Tidak ada koneksi. Keranjang aman; selesaikan setelah sinyal kembali.</div>
+                  )}
+                  {payment === 'tunai' && (
+                    <div className={changeClass}>
+                      <div className="label">{changeLabel}</div>
+                      <div className="amount">{rp(changeValue)}</div>
+                    </div>
+                  )}
+                  {txn?.pending && !busy && (
+                    <div className="pending-note" role="alert">
+                      Koneksi bermasalah, status transaksi belum pasti. Tekan tombol bayar lagi. Tidak akan tercatat dua kali.
+                    </div>
+                  )}
+                  <button type="button" className="btn btn-primary btn-checkout" onClick={checkout} disabled={busy}>
+                    {busy ? 'Memproses...' : (
+                      <>
+                        <Icon name="check" size={18} />
+                        <span className="on-wide">Bayar (F9)</span>
+                        <span className="on-phone">Selesaikan transaksi</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+          </aside>
         </main>
       </AppShell>
 
-      {cartItems.length > 0 && (
-        <div className="mobilebar">
-          <div>
-            <div className="mb-label">{itemCount.toLocaleString('id-ID')} item</div>
-            <div className="mb-total">{rp(total)}</div>
-          </div>
-          <button type="button" onClick={() => document.getElementById('keranjang')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-            Lihat Keranjang
-          </button>
-        </div>
-      )}
-
-      {showAdd && (
-        <ProductModal units={units} onClose={() => setShowAdd(false)}
-          onSaved={() => { setShowAdd(false); refresh(); }} />
-      )}
-      {showSettings && (
-        <SettingsModal settings={settings} onClose={() => setShowSettings(false)}
-          onSaved={(s) => { setSettings(s); setShowSettings(false); }} />
-      )}
-      {showBundle && (
-        <BundleModal products={products} onClose={() => setShowBundle(false)}
-          onSaved={() => { setShowBundle(false); refresh(); }} />
+      {cartItems.length > 0 && !showPay && (
+        <button type="button" className="paybar" onMouseDown={keepKeyboard} onClick={openPay}>
+          <span>{cartItems.length} barang</span>
+          <strong>Bayar {rp(total)} <Icon name="arrowright" size={18} /></strong>
+        </button>
       )}
 
       {receipt && (
@@ -545,10 +611,6 @@ export default function Page() {
       {confirm && (
         <ConfirmDialog title={confirm.title} message={confirm.message} confirmLabel={confirm.confirmLabel}
           danger={confirm.danger} onConfirm={confirm.onConfirm} onClose={() => setConfirm(null)} />
-      )}
-      {restockTarget && (
-        <RestockModal product={restockTarget} onClose={() => setRestockTarget(null)}
-          onDone={() => { setRestockTarget(null); refresh(); }} />
       )}
       {toast && (
         <div className={`toast ${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'} onClick={() => setToast(null)}>

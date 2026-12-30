@@ -9,6 +9,7 @@ import Receipt from '../Receipt.js';
 import ConfirmDialog from '../ConfirmDialog.js';
 import TodaySummary from './TodaySummary.js';
 import useMe from '../useMe.js';
+import { clearCart } from '../cart-store.js';
 import { rp, fmtTime, periodLabel } from '../format.js';
 
 const TABS = [
@@ -30,7 +31,8 @@ export default function Riwayat() {
   const [receipt, setReceipt] = useState(null);
   const [voiding, setVoiding] = useState(null);
   const [version, setVersion] = useState(0);
-  const isAdmin = useMe(locked)?.role === 'admin';
+  const me = useMe(locked);
+  const isAdmin = me?.role === 'admin';
   const [store, setStore] = useState({ name: 'MULIA STORE', description: '', phone: '' });
 
   const loadReport = useCallback(async (p) => {
@@ -58,6 +60,7 @@ export default function Riwayat() {
   useEffect(() => { document.title = 'Riwayat & Rekap - ' + store.name; }, [store.name]);
 
   async function handleLogout() {
+    clearCart(me?.id);
     await logout();
     setRows([]);
     setTxs({ list: [], truncated: false, loading: false });
