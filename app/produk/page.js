@@ -175,6 +175,12 @@ export default function ProdukPage() {
             </div>
           </div>
 
+          {products.some((p) => p.stock <= p.min_stock) && (
+            <a className="reorder-link" href="/supplier">
+              {products.filter((p) => p.stock <= p.min_stock).length} barang habis atau menipis. <strong>Pesan ke supplier →</strong>
+            </a>
+          )}
+
           <div className="manage-stack">
             <section className="panel">
               <div className="panel-head">

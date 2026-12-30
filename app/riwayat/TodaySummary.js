@@ -25,6 +25,7 @@ export default function TodaySummary() {
       <section className="panel">
         <h2 className="panel-title">Stok menipis</h2>
         {!data.low.length && <p className="hint">Semua stok aman.</p>}
+        {data.low.length > 0 && <a className="reorder-link" href="/supplier"><strong>Pesan ke supplier →</strong></a>}
         {data.low.map((p) => (
           <div className="row-line" key={p.id}>
             <span>{p.name}<small>sisa {p.stock} {p.unit}</small></span>

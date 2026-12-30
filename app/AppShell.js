@@ -11,7 +11,7 @@ const NAV = [
 ];
 export const MANAGE = [
   { key: 'produk', href: '/produk', icon: 'box', label: 'Produk & paket', hint: 'Harga, stok, foto, dan paket' },
-  { key: 'supplier', href: '/supplier', icon: 'truck', label: 'Supplier', hint: 'Kontak pemasok barang' },
+  { key: 'supplier', href: '/supplier', icon: 'truck', label: 'Supplier', hint: 'Kontak pemasok dan pesan stok' },
   { key: 'pengguna', href: '/pengguna', icon: 'users', label: 'Pengguna', hint: 'Akun admin dan kasir' }
 ];
 

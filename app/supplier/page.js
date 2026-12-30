@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import StaffPage from '../StaffPage.js';
 import { api } from '../api-client.js';
+import { waNumber } from '../../lib/wa.js';
+import Reorder from './Reorder.js';
 
 const FIELDS = [['name', 'Nama supplier'], ['contact', 'Kontak person'], ['phone', 'Telepon / WhatsApp'], ['email', 'Email'], ['address', 'Alamat'], ['note', 'Catatan']];
 const EMPTY = { name: '', contact: '', phone: '', email: '', address: '', note: '' };
-const wa = (p) => p.replace(/\D/g, '').replace(/^0/, '62');
 
 function Suppliers() {
   const [list, setList] = useState([]);
@@ -24,6 +25,7 @@ function Suppliers() {
   return (
     <>
       {error && <div className="errbar" role="alert">{error}</div>}
+      <Reorder suppliers={list} />
       <form className="panel stack-item" onSubmit={save}>
         <h3 className="panel-title">{f.id ? 'Ubah supplier' : 'Tambah supplier'}</h3>
         {FIELDS.map(([k, label]) => (
@@ -41,7 +43,7 @@ function Suppliers() {
           <h3 className="panel-title">{s.name}</h3>
           <p>{[s.contact, s.phone, s.email, s.address, s.note].filter(Boolean).join(' · ')}</p>
           <div className="row-actions">
-            {s.phone && <a className="btn btn-secondary btn-sm" href={'https://wa.me/' + wa(s.phone)}>WhatsApp</a>}
+            {waNumber(s.phone) && <a className="btn btn-secondary btn-sm" href={'https://wa.me/' + waNumber(s.phone)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setF(s); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Ubah</button>
             <button type="button" className="btn-text danger" onClick={() => window.confirm(`Hapus supplier ${s.name}?`) && run(() => api('/api/suppliers?id=' + s.id, { method: 'DELETE' }))}>Hapus</button>
           </div>
@@ -52,5 +54,5 @@ function Suppliers() {
 }
 
 export default function Page() {
-  return <StaffPage active="supplier" subtitle="Kontak pemasok barang" adminOnly>{() => <Suppliers />}</StaffPage>;
+  return <StaffPage active="supplier" subtitle="Kontak pemasok dan pesan stok" adminOnly>{() => <Suppliers />}</StaffPage>;
 }
