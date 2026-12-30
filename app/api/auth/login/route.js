@@ -22,11 +22,11 @@ export async function POST(req) {
     const ipHash = clientIpHash(req, normalizeEmail(email));
 
     // Bersihkan catatan lama supaya tabel tidak membengkak.
-    await sql`DELETE FROM login_failures WHERE attempted_at < now() - interval '1 day'`;
-
-    const [attempts] = await sql`
+    const [, [attempts]] = await Promise.all([
+    sql`DELETE FROM login_failures WHERE attempted_at < now() - interval '1 day'`,
+    sql`
       SELECT count(*)::int AS n FROM login_failures
-      WHERE ip_hash = ${ipHash} AND attempted_at > now() - (${WINDOW_MINUTES}::int * interval '1 minute')`;
+      WHERE ip_hash = ${ipHash} AND attempted_at > now() - (${WINDOW_MINUTES}::int * interval '1 minute')`]);
     if (attempts.n >= MAX_LOGIN_FAILURES) {
       return Response.json(
         { error: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' },
@@ -54,11 +54,13 @@ export async function POST(req) {
     }
 
     // Berhasil: hapus catatan gagal, bersihkan sesi kedaluwarsa, buat sesi baru.
-    await sql`DELETE FROM login_failures WHERE ip_hash = ${ipHash}`;
-    await sql`DELETE FROM sessions WHERE expires_at < now()`;
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + SESSION_HOURS * 3600 * 1000);
-    await sql`INSERT INTO sessions (token_hash, expires_at, user_id) VALUES (${hashToken(token)}, ${expiresAt}, ${user.id})`;
+    await Promise.all([
+      sql`DELETE FROM login_failures WHERE ip_hash = ${ipHash}`,
+      sql`DELETE FROM sessions WHERE expires_at < now()`,
+      sql`INSERT INTO sessions (token_hash, expires_at, user_id) VALUES (${hashToken(token)}, ${expiresAt}, ${user.id})`
+    ]);
 
     return Response.json(
       { ok: true, expiresAt: expiresAt.toISOString() },

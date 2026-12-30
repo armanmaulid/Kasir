@@ -7,8 +7,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req) {
   try {
     await ensureSchema();
-    const user = await getUser(req);
-    const [st] = await db()`SELECT name FROM settings WHERE id = 1`;
+    const [user, [st]] = await Promise.all([getUser(req), db()`SELECT name FROM settings WHERE id = 1`]);
     return Response.json(
       { authenticated: !!user, user, storeName: st?.name || 'MULIA STORE' },
       { headers: { 'Cache-Control': 'no-store' } }

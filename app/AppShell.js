@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import Logo from './Logo.js';
 import Icon from './Icons.js';
 import useMe from './useMe.js';
@@ -33,19 +34,19 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', bare 
 
         <nav className="side-nav" aria-label="Navigasi utama">
           {NAV.map((n) => (
-            <a key={n.key} href={n.href} aria-current={current(n.key)} className={'side-link' + (active === n.key ? ' active' : '')}>
+            <Link key={n.key} href={n.href} aria-current={current(n.key)} className={'side-link' + (active === n.key ? ' active' : '')}>
               <Icon name={n.icon} /> <span>{n.label}</span>
-            </a>
+            </Link>
           ))}
           {isAdmin && (
-            <a href="/kelola" aria-current={current('kelola')} className={'side-link' + (inManage ? ' active' : '')}>
+            <Link href="/kelola" aria-current={current('kelola')} className={'side-link' + (inManage ? ' active' : '')}>
               <Icon name="settings" /> <span>Kelola toko</span>
-            </a>
+            </Link>
           )}
           {isAdmin && inManage && MANAGE.map((n) => (
-            <a key={n.key} href={n.href} aria-current={current(n.key)} className={'side-link sub' + (active === n.key ? ' active' : '')}>
+            <Link key={n.key} href={n.href} aria-current={current(n.key)} className={'side-link sub' + (active === n.key ? ' active' : '')}>
               <Icon name={n.icon} size={16} /> <span>{n.label}</span>
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -77,13 +78,13 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', bare 
 
       <nav className="botnav" aria-label="Menu utama">
         {NAV.map((n) => (
-          <a key={n.key} href={n.href} aria-current={current(n.key)} className={active === n.key ? 'active' : ''}>
+          <Link key={n.key} href={n.href} aria-current={current(n.key)} className={active === n.key ? 'active' : ''}>
             <Icon name={n.icon} size={22} />{n.short}
-          </a>
+          </Link>
         ))}
-        <a href="/kelola" aria-current={current('kelola')} className={inManage ? 'active' : ''}>
+        <Link href="/kelola" aria-current={current('kelola')} className={inManage ? 'active' : ''}>
           <Icon name="more" size={22} />Lainnya
-        </a>
+        </Link>
       </nav>
     </div>
   );

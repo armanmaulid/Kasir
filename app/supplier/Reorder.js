@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api } from '../api-client.js';
 import { waNumber, waLink, orderMessage } from '../../lib/wa.js';
@@ -74,7 +75,7 @@ export default function Reorder({ suppliers }) {
           {orphans.map((p) => (
             <div className="row-line" key={p.id}><span>{p.name}</span><span className="right">{left(p)}</span></div>
           ))}
-          <p className="pending-note">Pilih suppliernya di <a href="/produk">Produk &amp; paket</a> (tekan Edit pada barang) supaya bisa dipesan dari sini.</p>
+          <p className="pending-note">Pilih suppliernya di <Link href="/produk">Produk &amp; paket</Link> (tekan Edit pada barang) supaya bisa dipesan dari sini.</p>
         </div>
       )}
     </section>

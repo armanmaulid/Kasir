@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import StaffPage from '../StaffPage.js';
 import SettingsModal from '../SettingsModal.js';
@@ -16,11 +17,11 @@ function Kelola({ me, store, setStore, signOut }) {
       <p className="page-subtitle">{me.name} · {me.role}</p>
       <div className="menu-list">
         {isAdmin && MANAGE.map((n) => (
-          <a key={n.key} className="menu-item" href={n.href}>
+          <Link key={n.key} className="menu-item" href={n.href}>
             <span className="menu-icon"><Icon name={n.icon} size={20} /></span>
             <span className="menu-text"><strong>{n.label}</strong><small>{n.hint}</small></span>
             <Icon name="chevron" size={16} />
-          </a>
+          </Link>
         ))}
         {isAdmin && (
           <button type="button" className="menu-item" onClick={() => setEditing(true)}>

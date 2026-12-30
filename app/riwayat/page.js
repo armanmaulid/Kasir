@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, logout } from '../api-client.js';
+import { api, logout, memory } from '../api-client.js';
 import AppShell from '../AppShell.js';
 import LoginScreen from '../LoginScreen.js';
 import Icon from '../Icons.js';
@@ -33,7 +33,7 @@ export default function Riwayat() {
   const [version, setVersion] = useState(0);
   const me = useMe(locked);
   const isAdmin = me?.role === 'admin';
-  const [store, setStore] = useState({ name: 'MULIA STORE', description: '', phone: '' });
+  const [store, setStore] = useState(() => memory.store || { name: 'MULIA STORE', description: '', phone: '' });
 
   const loadReport = useCallback(async (p) => {
     setLoading(true);
@@ -56,7 +56,7 @@ export default function Riwayat() {
     return () => window.removeEventListener('kasir:locked', onLock);
   }, []);
   useEffect(() => { if (!locked) loadReport(period); }, [period, loadReport, locked]);
-  useEffect(() => { if (!locked) api('/api/settings').then((r) => setStore(r.settings)).catch(() => {}); }, [locked]);
+  useEffect(() => { if (!locked) api('/api/settings').then((r) => { memory.store = r.settings; setStore(r.settings); }).catch(() => {}); }, [locked]);
   useEffect(() => { document.title = 'Riwayat & Rekap - ' + store.name; }, [store.name]);
 
   async function handleLogout() {

@@ -1,7 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, logout } from '../api-client.js';
+import { api, logout, memory } from '../api-client.js';
 import Logo from '../Logo.js';
 import Icon from '../Icons.js';
 import AppShell from '../AppShell.js';
@@ -27,11 +28,11 @@ function bundleStock(bundle, byId) {
 }
 
 export default function ProdukPage() {
-  const [products, setProducts] = useState([]);
-  const [bundles, setBundles] = useState([]);
-  const [settings, setSettings] = useState({ name: 'MULIA STORE', description: '', phone: '' });
+  const [products, setProducts] = useState(() => memory.products || []);
+  const [bundles, setBundles] = useState(() => memory.bundles || []);
+  const [settings, setSettings] = useState(() => memory.store || { name: 'MULIA STORE', description: '', phone: '' });
   const [locked, setLocked] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => !!(memory.products && memory.bundles));
   const [error, setError] = useState('');
   const [productModal, setProductModal] = useState(null); // null | { product: object|null }
   const [bundleModal, setBundleModal] = useState(null);   // null | { bundle: object|null }
@@ -51,6 +52,7 @@ export default function ProdukPage() {
   const refresh = useCallback(async () => {
     try {
       const [p, b, s] = await Promise.all([api('/api/products'), api('/api/bundles'), api('/api/settings')]);
+      Object.assign(memory, { products: p.products, bundles: b.bundles, store: s.settings });
       setProducts(p.products);
       setBundles(b.bundles);
       setSettings(s.settings);
@@ -176,9 +178,9 @@ export default function ProdukPage() {
           </div>
 
           {products.some((p) => p.stock <= p.min_stock) && (
-            <a className="reorder-link" href="/supplier">
+            <Link className="reorder-link" href="/supplier">
               {products.filter((p) => p.stock <= p.min_stock).length} barang habis atau menipis. <strong>Pesan ke supplier →</strong>
-            </a>
+            </Link>
           )}
 
           <div className="manage-stack">

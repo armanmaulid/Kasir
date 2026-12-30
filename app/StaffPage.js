@@ -1,15 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { api, logout, fetchSession } from './api-client.js';
+import { api, logout, fetchSession, memory } from './api-client.js';
 import AppShell from './AppShell.js';
 import LoginScreen from './LoginScreen.js';
 import { clearCart } from './cart-store.js';
 
 // Menangani login, info toko, dan kerangka. children(me, { store, setStore, signOut }) dirender setelah masuk.
 export default function StaffPage({ active, subtitle, adminOnly = false, children }) {
-  const [session, setSession] = useState(undefined);
-  const [store, setStore] = useState({ name: 'MULIA STORE', description: '', phone: '' });
+  const [session, setSession] = useState(() => memory.session?.user || undefined);
+  const [store, setStore] = useState(() => memory.store || { name: 'MULIA STORE', description: '', phone: '' });
   const [waiting, setWaiting] = useState(false);
   const retry = useRef(null);
   const load = () => fetchSession().then((s) => {
@@ -25,7 +25,8 @@ export default function StaffPage({ active, subtitle, adminOnly = false, childre
     window.addEventListener('kasir:locked', onLock);
     return () => { window.removeEventListener('kasir:locked', onLock); clearTimeout(retry.current); };
   }, []);
-  useEffect(() => { if (session) api('/api/settings').then((r) => setStore(r.settings)).catch(() => {}); }, [session]);
+  useEffect(() => { if (session) api('/api/settings').then((r) => { memory.store = r.settings; setStore(r.settings); }).catch(() => {}); }, [session?.id]);
+  useEffect(() => { document.title = store.name; }, [store.name]);
 
   if (session === undefined) {
     return (
@@ -46,7 +47,7 @@ export default function StaffPage({ active, subtitle, adminOnly = false, childre
   return (
     <AppShell store={store} active={active} subtitle={subtitle} onLogout={signOut}>
       <main className="page page-history">
-        {adminOnly && session.role !== 'admin' ? <p>Halaman ini khusus admin.</p> : children(session, { store, setStore, signOut })}
+        {adminOnly && session.role !== 'admin' ? <p>Halaman ini khusus admin.</p> : children(session, { store, setStore: (s) => { memory.store = s; setStore(s); }, signOut })}
       </main>
     </AppShell>
   );
