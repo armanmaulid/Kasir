@@ -41,11 +41,24 @@ export async function PATCH(req, { params }) {
     const b = await req.json();
     const add = Number(b.add);
     if (!Number.isFinite(add) || add <= 0) return Response.json({ error: 'Jumlah stok tidak valid' }, { status: 400 });
+    // requestId sama = tombol ditekan ulang karena jawaban pertama hilang: stok tidak ditambah lagi.
+    const requestId = /^[A-Za-z0-9-]{16,64}$/.test(b.requestId) ? b.requestId : null;
     const rows = await db()`
-      UPDATE products SET stock = stock + ${add} WHERE id = ${id}
+      WITH fresh AS (
+        INSERT INTO restocks (request_id, product_id, qty)
+        SELECT ${requestId}::text, id, ${add} FROM products WHERE id = ${id} AND ${requestId}::text IS NOT NULL
+        ON CONFLICT (request_id) DO NOTHING
+        RETURNING 1
+      )
+      UPDATE products SET stock = stock + ${add}
+      WHERE id = ${id} AND (${requestId}::text IS NULL OR EXISTS (SELECT 1 FROM fresh))
       RETURNING id::text AS id, name, price::float8 AS price, unit, stock::float8 AS stock`;
-    if (!rows.length) return Response.json({ error: 'Barang tidak ditemukan' }, { status: 404 });
-    return Response.json({ product: rows[0] });
+    if (rows.length) return Response.json({ product: rows[0] });
+    if (requestId) {
+      const [done] = await db()`SELECT qty::float8 AS qty FROM restocks WHERE request_id = ${requestId} AND product_id = ${id}`;
+      if (done) return Response.json({ repeated: true, added: done.qty });
+    }
+    return Response.json({ error: 'Barang tidak ditemukan' }, { status: 404 });
   } catch (e) {
     return fail(e);
   }

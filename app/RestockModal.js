@@ -1,14 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Modal from './Modal.js';
 import { api } from './api-client.js';
 import { DecimalInput } from './NumberInput.js';
+import { newRequestId } from './cart-store.js';
 
 export default function RestockModal({ product, onClose, onDone }) {
   const [qty, setQty] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const requestId = useRef(''); // dipakai ulang selama jendela ini terbuka
 
   async function save(e) {
     e.preventDefault();
@@ -16,11 +18,12 @@ export default function RestockModal({ product, onClose, onDone }) {
     if (!Number.isFinite(v) || v <= 0) { setErr('Masukkan jumlah lebih dari 0.'); return; }
     setBusy(true);
     setErr('');
+    if (!requestId.current) requestId.current = newRequestId();
     try {
-      await api(`/api/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ add: v }) });
-      onDone();
+      const r = await api(`/api/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ add: v, requestId: requestId.current }) });
+      onDone(r.repeated ? r.added : null);
     } catch (e2) {
-      if (!e2.authRequired) setErr(e2.message);
+      if (!e2.authRequired) setErr(e2.unknown ? 'Belum ada jawaban dari server. Tekan "Tambah Stok" lagi, tidak akan dobel.' : e2.message);
       setBusy(false);
     }
   }

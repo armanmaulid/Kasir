@@ -62,7 +62,7 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', bare 
             <div className="topbar-mobile-brand">
               <Logo size={34} />
               <div className="topbar-mobile-text">
-                <div className="topbar-store">{title}</div>
+                <h1 className="topbar-store">{title}</h1>
                 <small>{me ? `${me.name} · ${store.name}` : store.name}</small>
               </div>
             </div>

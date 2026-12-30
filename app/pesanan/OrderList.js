@@ -34,7 +34,6 @@ export default function OrderList({ me }) {
 
   return (
     <>
-      <h2 className="page-title">Pesanan Online</h2>
       <p className="page-subtitle">Tekan Selesai setelah barang diserahkan dan dibayar.</p>
       {error && <div className="errbar" role="alert">{error}</div>}
       {orders && !orders.length && <p className="hint">Tidak ada pesanan menunggu.</p>}

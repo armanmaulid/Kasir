@@ -163,7 +163,7 @@ textarea { resize: vertical; }
 .topbar-mobile-brand { display: none; align-items: center; gap: 10px; min-width: 0; }
 .topbar-mobile-brand svg { flex: none; }
 .topbar-mobile-text { min-width: 0; }
-.topbar-store { font-weight: 800; font-size: 14.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-store { margin: 0; line-height: inherit; font-weight: 800; font-size: 14.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-mobile-text small { display: block; margin-top: 1px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-heading h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .topbar-heading p { margin: 3px 0 0; display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); }
@@ -638,10 +638,13 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 .shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .shop-head h1 { margin: 0; font-size: 22px; }
 .shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.shop-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 14px 0; }
-.shop-grid .add-btn { flex: none; margin-top: auto; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 14px 0; }
+.shop-grid .add-btn { flex: none; margin-top: auto; min-height: 44px; }
+.shop-grid .pname { min-height: 2.6em; overflow-wrap: anywhere; }
 .shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.shop-noimg { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #e7f3ec, #d5e9dd); color: var(--brand-dark); font-weight: 800; font-size: 28px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.stepper .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
 .shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
 
 @media print {

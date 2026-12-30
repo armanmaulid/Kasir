@@ -163,7 +163,6 @@ export default function ProdukPage() {
         <main className="page page-manage">
           <div className="manage-head">
             <div>
-              <h2 className="page-title">Produk &amp; Paket</h2>
               <p className="page-subtitle">Atur nama, harga, stok, satuan, dan isi paket. Perubahan langsung tampil di kasir.</p>
             </div>
             <div className="manage-actions">
@@ -305,7 +304,7 @@ export default function ProdukPage() {
       )}
       {restockTarget && (
         <RestockModal product={restockTarget} onClose={() => setRestockTarget(null)}
-          onDone={() => { setRestockTarget(null); refresh(); notify('Stok ditambah'); }} />
+          onDone={(already) => { setRestockTarget(null); refresh(); notify(already ? `Stok sudah ditambah ${String(already).replace('.', ',')} pada percobaan pertama, tidak ditambah lagi.` : 'Stok ditambah'); }} />
       )}
       {confirm && (
         <ConfirmDialog title={confirm.title} message={confirm.message} confirmLabel={confirm.confirmLabel}

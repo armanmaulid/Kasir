@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { db, ensureSchema } from '../../../lib/db.js';
 import { clientIpHash, fail } from '../../../lib/auth.js';
 import { listProducts } from '../../../lib/product.js';
-import { parseItems, order } from '../../../lib/stock.js';
+import { parseItems, order, findOrder } from '../../../lib/stock.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,10 +23,15 @@ export async function GET() {
   }
 }
 
+// requestId sama = percobaan yang sama: kalau sudah tersimpan, dikembalikan lagi tanpa memesan stok lagi.
 export async function POST(req) {
   try {
     await ensureSchema();
     const b = await req.json().catch(() => ({}));
+    const requestId = /^[A-Za-z0-9-]{16,64}$/.test(b.requestId) ? b.requestId : null;
+    // Diperiksa paling awal, supaya kiriman ulang tidak tertahan validasi atau batas pesanan.
+    const before = await findOrder(requestId);
+    if (before) return repeated(before, b);
     const items = parseItems(b.items);
     const name = String(b.name ?? '').trim().slice(0, 100);
     const phone = String(b.phone ?? '').trim().slice(0, 30);
@@ -43,10 +48,35 @@ export async function POST(req) {
     if (n >= 5) return Response.json({ error: 'Terlalu banyak pesanan. Coba lagi beberapa menit lagi.' }, { status: 429 });
 
     const code = 'MS-' + randomBytes(5).toString('hex').toUpperCase();
-    const r = await order({ items, code, name, phone, address, delivery, payment, ipHash });
+    let r;
+    try {
+      r = await order({ items, code, name, phone, address, delivery, payment, ipHash, requestId });
+    } catch (e) {
+      // Dua kiriman bersamaan: yang kalah gagal utuh (stok tidak berubah), kembalikan hasil yang menang.
+      const won = await findOrder(requestId);
+      if (won) return repeated(won, b);
+      throw e;
+    }
+    if (!r?.result) {
+      const won = await findOrder(requestId);
+      if (won) return repeated(won, b);
+    }
     if (!r?.result) return Response.json({ error: 'Stok tidak cukup. Muat ulang halaman.' }, { status: 409 });
     return Response.json(r.result, { status: 201 });
   } catch (e) {
     return fail(e);
   }
+}
+
+// Hanya kode, total, dan isi yang dikembalikan; data pemesan tidak dikirim balik.
+function repeated(saved, b) {
+  if (saved.status === 'cancelled') {
+    return Response.json({ error: 'Pesanan sebelumnya dibatalkan toko. Tekan "Buat pesanan" lagi untuk membuat pesanan baru.', code: 'CANCELLED' }, { status: 409 });
+  }
+  const key = (list) => (parseItems(list) || []).map((i) => `${i.type}:${i.id}:${i.qty}`).sort().join('|');
+  const text = (v, max) => String(v ?? '').trim().slice(0, max);
+  const changed = key(saved.request) !== key(b.items) || saved.name !== text(b.name, 100) || saved.phone !== text(b.phone, 30)
+    || saved.address !== text(b.address, 300) || saved.delivery !== (b.delivery === 'antar' ? 'antar' : 'ambil')
+    || saved.payment !== (b.payment === 'transfer' ? 'transfer' : 'tunai');
+  return Response.json({ code: saved.code, total: saved.total, items: saved.items, sold: saved.request, repeated: true, changed });
 }
