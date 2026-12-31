@@ -41,7 +41,7 @@ export default function Reorder({ suppliers }) {
       <p className="panel-sub">Barang habis atau menipis. Jumlah pesanan boleh dikosongkan.</p>
       {groups.map(({ s, items }) => {
         const chosen = items.filter((p) => !off[p.id]).map((p) => ({ name: p.name, unit: p.unit, qty: qty[p.id] }));
-        const text = orderMessage({ store: data.store.name, address: data.store.address, contact: s.contact, items: chosen });
+        const text = orderMessage({ store: data.store.name, address: data.store.address, supplier: s.name, contact: s.contact, items: chosen });
         const ready = chosen.length > 0 && waNumber(s.phone);
         return (
           <div className="reorder-group" key={s.id}>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Logo from './Logo.js';
 import Icon from './Icons.js';
 import useMe from './useMe.js';
+import useLowStock from './low-stock.js';
 
 const NAV = [
   { key: 'kasir', href: '/', icon: 'store', label: 'Kasir', short: 'Kasir' },
@@ -16,10 +17,24 @@ export const MANAGE = [
   { key: 'pengguna', href: '/pengguna', icon: 'users', label: 'Pengguna', hint: 'Akun admin dan kasir' }
 ];
 
+function NavBadge({ low }) {
+  const total = low ? low.habis + low.menipis : 0;
+  if (!total) return null;
+  return (
+    <>
+      <span className={'nav-badge' + (low.habis ? ' out' : '')} aria-hidden="true">{total > 99 ? '99+' : total}</span>
+      <span className="sr-only">, {total} barang perlu dipesan</span>
+    </>
+  );
+}
+
 // bare = halaman kasir, tanpa bilah judul.
-export default function AppShell({ store, active = 'kasir', subtitle = '', bare = false, onLogout, children }) {
+// low = jumlah stok habis/menipis kalau halaman sudah tahu sendiri; kalau tidak, ditanyakan di sini.
+export default function AppShell({ store, active = 'kasir', subtitle = '', bare = false, onLogout, low: given, children }) {
   const me = useMe();
   const isAdmin = me?.role === 'admin';
+  const fetched = useLowStock(isAdmin && given === undefined);
+  const low = given === undefined ? fetched : given;
   const inManage = active === 'kelola' || MANAGE.some((n) => n.key === active);
   const title = [...NAV, ...MANAGE].find((n) => n.key === active)?.label || (isAdmin ? 'Kelola toko' : 'Lainnya');
   const current = (key) => (active === key ? 'page' : undefined);
@@ -41,11 +56,13 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', bare 
           {isAdmin && (
             <Link href="/kelola" aria-current={current('kelola')} className={'side-link' + (inManage ? ' active' : '')}>
               <Icon name="settings" /> <span>Kelola toko</span>
+              {!inManage && <NavBadge low={low} />}
             </Link>
           )}
           {isAdmin && inManage && MANAGE.map((n) => (
             <Link key={n.key} href={n.href} aria-current={current(n.key)} className={'side-link sub' + (active === n.key ? ' active' : '')}>
               <Icon name={n.icon} size={16} /> <span>{n.label}</span>
+              {n.key === 'supplier' && <NavBadge low={low} />}
             </Link>
           ))}
         </nav>
@@ -84,6 +101,7 @@ export default function AppShell({ store, active = 'kasir', subtitle = '', bare 
         ))}
         <Link href="/kelola" aria-current={current('kelola')} className={inManage ? 'active' : ''}>
           <Icon name="more" size={22} />Lainnya
+          <NavBadge low={low} />
         </Link>
       </nav>
     </div>
