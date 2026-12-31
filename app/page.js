@@ -13,6 +13,8 @@ import { DecimalInput } from './NumberInput.js';
 import useMe from './useMe.js';
 import { readCart, writeCart, clearCart, newRequestId } from './cart-store.js';
 import { rp } from './format.js';
+import LowStockAlert from './LowStockAlert.js';
+import { countLow } from './low-stock.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const stepOf = (unit) => (['kg', 'liter', 'l'].includes(String(unit).toLowerCase()) ? 0.5 : 1);
@@ -349,6 +351,7 @@ export default function Page() {
     if (showPay && !cartItems.length) closePay();
   }, [showPay, cartItems.length, closePay]);
 
+  const low = countLow(products);
   const q = search.trim().toLowerCase();
   const list = products.filter((p) => p.name.toLowerCase().includes(q) || (q && p.barcode.toLowerCase() === q));
   const bundleList = bundles.filter((b) => b.name.toLowerCase().includes(q));
@@ -421,13 +424,15 @@ export default function Page() {
 
   return (
     <>
-      <AppShell store={settings} active="kasir" bare onLogout={handleLogout}>
+      <AppShell store={settings} active="kasir" bare onLogout={handleLogout} low={isAdmin ? low : null}>
         <main className="pos">
           <div className="pos-main">
             <header className="pos-head">
               <div className="pos-brand"><Logo size={34} /><h1>Kasir</h1></div>
               <span>{me ? `${me.name} · ` : ''}{settings.name}</span>
             </header>
+
+            {isAdmin && <LowStockAlert low={low} />}
 
             <div className="pos-top">
               {(error || !online) && (
@@ -447,7 +452,9 @@ export default function Page() {
               <div className="filters">
                 {FILTERS.map(([key, label]) => (
                   <button type="button" key={key} className="fchip" aria-pressed={filter === key} onMouseDown={keepKeyboard}
-                    onClick={() => { setFilter(key); setSearch(''); }}>{label}</button>
+                    onClick={() => { setFilter(key); setSearch(''); }}>
+                    {label}{key === 'menipis' && low.habis + low.menipis > 0 && <span className="chip-count">{low.habis + low.menipis}</span>}
+                  </button>
                 ))}
                 <a className="today-link" href="/riwayat">Hari ini: {sales.count} transaksi · {rp(sales.total)}</a>
               </div>

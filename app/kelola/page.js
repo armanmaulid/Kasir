@@ -6,16 +6,20 @@ import StaffPage from '../StaffPage.js';
 import SettingsModal from '../SettingsModal.js';
 import Icon from '../Icons.js';
 import { MANAGE } from '../AppShell.js';
+import LowStockAlert from '../LowStockAlert.js';
+import useLowStock from '../low-stock.js';
 
 // "Kelola toko" untuk admin, "Lainnya" di HP (tempat tombol Keluar).
 function Kelola({ me, store, setStore, signOut }) {
   const [editing, setEditing] = useState(false);
   const isAdmin = me.role === 'admin';
+  const low = useLowStock(isAdmin);
 
   return (
     <>
       <p className="page-subtitle">{me.name} · {me.role}</p>
       <div className="menu-list">
+        <LowStockAlert low={low} />
         {isAdmin && MANAGE.map((n) => (
           <Link key={n.key} className="menu-item" href={n.href}>
             <span className="menu-icon"><Icon name={n.icon} size={20} /></span>

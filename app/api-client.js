@@ -44,6 +44,9 @@ export async function api(path, options = {}) {
     err.unknown = res.status >= 500;
     throw err;
   }
+  if (options.method && options.method !== 'GET') {
+    try { window.dispatchEvent(new Event('kasir:changed')); } catch {}
+  }
   return data;
 }
 
