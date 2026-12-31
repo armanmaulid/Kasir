@@ -416,6 +416,16 @@ img.product-thumb { object-fit: cover; }
 .line-c { margin-top: 3px; text-align: center; font-size: 12px; color: var(--muted); }
 hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 
+/* Struk: tombol tetap terlihat walau daftar belanjanya panjang */
+.box.receipt-print { padding-bottom: 0; }
+.receipt-actions { position: sticky; bottom: 0; flex-wrap: wrap; margin: 14px -22px 0; padding: 12px 22px 14px; background: var(--surface); border-top: 1px solid var(--line); }
+.receipt-actions .btn { flex: 1 1 0; min-height: 44px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+.receipt-actions .btn.receipt-done { flex-basis: 100%; }
+.paper-choice { display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.paper-choice button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 700; cursor: pointer; }
+.paper-choice button[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
+.receipt-paper { display: none; }
+
 /* ---------- Kelola toko ---------- */
 .menu-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; max-width: 560px; }
 .menu-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; text-align: left; text-decoration: none; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
@@ -612,6 +622,8 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
   .tx-head .p-chevron { display: none; }
   .form-row { grid-template-columns: 1fr; }
   .box { padding: 18px; border-radius: 18px; }
+  .box.receipt-print { padding-bottom: 0; }
+  .receipt-actions { margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
   .errbar { margin: 0 14px 10px; }
   .totals .amount, .totalbox .amount { font-size: 24px; }
   .manage-head { align-items: stretch; }
@@ -655,6 +667,8 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
   body:has(.receipt-print), body :has(.receipt-print) { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
   body .overlay:has(.receipt-print) { position: static; display: block; background: #fff; backdrop-filter: none; animation: none; }
   body .receipt-print { width: 100%; max-width: none; max-height: none; overflow: visible; padding: 0; border-radius: 0; box-shadow: none; animation: none; }
+  body .receipt-paper { display: block; margin: 0 auto !important; box-sizing: border-box; background: #fff; color: #000; font-family: "Courier New", Courier, monospace; line-height: 1.3; }
+  body .receipt-paper > div { white-space: pre; }
 }
 
 /* Pesan ulang ke supplier */
