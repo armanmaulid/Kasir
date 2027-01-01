@@ -1,11 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Logo from '../Logo.js';
-import { initials } from '../Thumb.js';
-import { api } from '../api-client.js';
-import { rp } from '../format.js';
-import { newRequestId } from '../cart-store.js';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import Logo from '@/components/Logo.js';
+import Thumb from '@/components/Thumb.js';
+import SaleLines from '@/components/SaleLines.js';
+import { api } from '@/client/api.js';
+import { newRequestId } from '@/client/cart-store.js';
+import { catalogEntries, unsold } from '@/lib/catalog.js';
+import { rp, fmtQty } from '@/lib/format.js';
+import { waNumber, waLink } from '@/lib/wa.js';
 
 // Pesanan yang sedang dikirim disimpan di HP pelanggan sampai pasti diterima atau ditolak.
 const PENDING = 'toko-pesanan-terkirim';
@@ -25,12 +28,30 @@ function writePending(v) {
   } catch {}
 }
 
-// Kotak foto selalu ada (inisial kalau belum ada foto) supaya kartu sejajar.
-function ShopPhoto({ name, image }) {
-  const [broken, setBroken] = useState(false);
-  if (image && !broken) return <img className="shop-img" src={image} alt={name} loading="lazy" onError={() => setBroken(true)} />;
-  return <div className="shop-img shop-noimg" aria-hidden="true">{initials(name)}</div>;
-}
+// Kunci keranjang toko online; sama dengan yang disimpan di HP pelanggan.
+const keyOf = (x) => x.type + ':' + x.id;
+
+// memo: mengetik di pencarian atau menambah satu barang tidak menggambar ulang kartu lain.
+const ShopCard = memo(function ShopCard({ x, qty, onChange }) {
+  return (
+    <article className={'product-card' + (x.max <= 0 ? ' is-out' : '')}>
+      {/* Kotak foto selalu ada (inisial kalau belum ada foto) supaya kartu sejajar. */}
+      <Thumb name={x.name} image={x.image} className="shop-img" emptyClass="shop-noimg" alt={x.name} />
+      <div className="pname">{x.name}</div>
+      <div className="pprice">{rp(x.price)} <span>/ {x.unit}</span></div>
+      {(x.description || x.contents) && <p className="panel-sub">{x.description || x.contents}</p>}
+      {qty > 0 ? (
+        <div className="stepper">
+          <button type="button" className="btn btn-ghost btn-sm" aria-label={`Kurangi ${x.name}`} onClick={() => onChange(x, -1)}>−</button>
+          <strong>{fmtQty(qty)}</strong>
+          <button type="button" className="btn btn-ghost btn-sm" aria-label={`Tambah ${x.name}`} onClick={() => onChange(x, 1)}>+</button>
+        </div>
+      ) : (
+        <button type="button" className="btn btn-primary add-btn" disabled={x.max < 1} onClick={() => onChange(x, 1)}>{x.max < 1 ? 'Habis' : 'Tambah'}</button>
+      )}
+    </article>
+  );
+});
 
 export default function Belanja() {
   const [data, setData] = useState(null);
@@ -59,23 +80,20 @@ export default function Belanja() {
     setUnsure(true);
   }, []);
 
+  const entries = useMemo(() => {
+    if (!data) return [];
+    const c = catalogEntries(data.products, data.bundles);
+    return [...c.products, ...c.bundles];
+  }, [data]);
+  const query = useDeferredValue(search.trim().toLowerCase());
+  const list = useMemo(() => entries.filter((x) => x.name.toLowerCase().includes(query)), [entries, query]);
+  const change = useCallback((x, d) => setCart((c) => ({ ...c, [keyOf(x)]: Math.max(0, Math.min(x.max, (c[keyOf(x)] || 0) + d)) })), []);
+
   if (!data) return <div className="splash"><p>{error || 'Memuat toko...'}</p></div>;
-  const { settings, products, bundles } = data;
-  const byId = Object.fromEntries(products.map((p) => [p.id, p]));
-  const all = [
-    ...products.map((p) => ({ ...p, key: 'product:' + p.id, max: p.stock })),
-    ...bundles.map((b) => ({
-      ...b, key: 'bundle:' + b.id, unit: 'paket',
-      description: b.items.map((i) => `${i.qty} ${byId[i.product_id].unit} ${byId[i.product_id].name}`).join(', '),
-      max: Math.min(...b.items.map((i) => Math.floor(byId[i.product_id].stock / i.qty + 1e-9)))
-    }))
-  ];
-  const chosen = all.filter((x) => cart[x.key] > 0);
-  const total = chosen.reduce((s, x) => s + x.price * cart[x.key], 0);
-  const list = all.filter((x) => x.name.toLowerCase().includes(search.trim().toLowerCase()));
-  const change = (x, d) => setCart((c) => ({ ...c, [x.key]: Math.max(0, Math.min(x.max, (c[x.key] || 0) + d)) }));
+  const { settings } = data;
+  const chosen = entries.filter((x) => cart[keyOf(x)] > 0);
+  const total = chosen.reduce((s, x) => s + x.price * cart[keyOf(x)], 0);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const wa = settings.whatsapp.replace(/\D/g, '').replace(/^0/, '62');
 
   async function submit(e) {
     e.preventDefault();
@@ -86,20 +104,14 @@ export default function Belanja() {
     writePending({ id, at: Date.now(), cart, f });
     let failed = '';
     try {
-      const items = chosen.map((x) => ({ type: x.key.split(':')[0], id: x.id, qty: cart[x.key] }));
+      const items = chosen.map((x) => ({ type: x.type, id: x.id, qty: cart[keyOf(x)] }));
       const r = await api('/api/public', { method: 'POST', body: JSON.stringify({ ...f, items, requestId: id }) });
       attempt.current = null;
       writePending(null);
       setUnsure(false);
       setDone(r);
       // Kalau pelanggan menambah barang setelah percobaan pertama, tambahannya tetap di keranjang.
-      const left = r.repeated ? { ...cart } : {};
-      for (const it of (r.repeated && r.sold) || []) {
-        const key = it.type + ':' + it.id;
-        if (left[key] > it.qty) left[key] -= it.qty;
-        else delete left[key];
-      }
-      setCart(left);
+      setCart(r.repeated ? unsold(cart, r.sold, keyOf) : {});
     } catch (e2) {
       if (e2.unknown) {
         setUnsure(true);
@@ -136,10 +148,10 @@ export default function Belanja() {
               {done.changed && ' Perubahan yang Anda buat sesudahnya belum ikut; hubungi toko bila perlu diubah.'}
             </p>
           )}
-          {done.items.map((l, i) => <div className="row-line" key={i}><span>{l.qty} {l.unit} {l.name}</span><span>{rp(l.price * l.qty)}</span></div>)}
+          <SaleLines items={done.items} />
           <h3>Total {rp(done.total)}</h3>
           <div className="row-actions no-print">
-            {wa && <a className="btn btn-primary btn-sm" href={`https://wa.me/${wa}?text=${encodeURIComponent(`Halo, saya sudah pesan ${done.code} total ${rp(done.total)}`)}`}>Konfirmasi via WhatsApp</a>}
+            {waNumber(settings.whatsapp) && <a className="btn btn-primary btn-sm" href={waLink(settings.whatsapp, `Halo, saya sudah pesan ${done.code} total ${rp(done.total)}`)}>Konfirmasi via WhatsApp</a>}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>Cetak</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDone(null)}>Belanja lagi</button>
           </div>
@@ -148,29 +160,13 @@ export default function Belanja() {
         <>
           <input placeholder="Cari barang..." aria-label="Cari barang" value={search} onChange={(e) => setSearch(e.target.value)} />
           <div className="product-grid shop-grid">
-            {list.map((x) => (
-              <article className={'product-card' + (x.max <= 0 ? ' is-out' : '')} key={x.key}>
-                <ShopPhoto name={x.name} image={x.image_url} />
-                <div className="pname">{x.name}</div>
-                <div className="pprice">{rp(x.price)} <span>/ {x.unit}</span></div>
-                {x.description && <p className="panel-sub">{x.description}</p>}
-                {cart[x.key] > 0 ? (
-                  <div className="stepper">
-                    <button type="button" className="btn btn-ghost btn-sm" aria-label={`Kurangi ${x.name}`} onClick={() => change(x, -1)}>−</button>
-                    <strong>{cart[x.key]}</strong>
-                    <button type="button" className="btn btn-ghost btn-sm" aria-label={`Tambah ${x.name}`} onClick={() => change(x, 1)}>+</button>
-                  </div>
-                ) : (
-                  <button type="button" className="btn btn-primary add-btn" disabled={x.max < 1} onClick={() => change(x, 1)}>{x.max < 1 ? 'Habis' : 'Tambah'}</button>
-                )}
-              </article>
-            ))}
+            {list.map((x) => <ShopCard key={keyOf(x)} x={x} qty={cart[keyOf(x)] || 0} onChange={change} />)}
           </div>
 
           {chosen.length > 0 && (
             <form className="panel" onSubmit={submit}>
               <h2 className="panel-title">Pesanan · {rp(total)}</h2>
-              {chosen.map((x) => <div className="row-line" key={x.key}><span>{cart[x.key]} {x.unit} {x.name}</span><span>{rp(x.price * cart[x.key])}</span></div>)}
+              <SaleLines items={chosen.map((x) => ({ name: x.name, unit: x.unit, price: x.price, qty: cart[keyOf(x)] }))} />
               <label className="lbl">Nama<input required maxLength={100} value={f.name} onChange={set('name')} /></label>
               <label className="lbl">Nomor HP<input required type="tel" maxLength={30} value={f.phone} onChange={set('phone')} /></label>
               <label className="lbl">Pengambilan

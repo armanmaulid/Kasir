@@ -1,4 +1,14 @@
-import './globals.css';
+// Urutan berkas gaya menentukan aturan mana yang menang: jangan diacak.
+import '@/styles/base.css';
+import '@/styles/shell.css';
+import '@/styles/components.css';
+import '@/styles/pos.css';
+import '@/styles/history.css';
+import '@/styles/manage.css';
+import '@/styles/shop.css';
+import '@/styles/receipt.css';
+import '@/styles/login.css';
+import '@/styles/print.css';
 
 export const metadata = {
   title: 'Kasir Toko',

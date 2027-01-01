@@ -1,0 +1,14 @@
+/* ---------- Toko online (/belanja) ---------- */
+.shop { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
+.shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.shop-head h1 { margin: 0; font-size: 22px; }
+.shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.shop-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 14px 0; }
+.shop-grid .add-btn { flex: none; margin-top: auto; min-height: 44px; }
+.shop-grid .pname { min-height: 2.6em; overflow-wrap: anywhere; }
+.shop-grid .pprice span { white-space: nowrap; }
+.shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.shop-noimg { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #e7f3ec, #d5e9dd); color: var(--brand-dark); font-weight: 800; font-size: 28px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.stepper .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
+.shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }

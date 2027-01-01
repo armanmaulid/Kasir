@@ -1,0 +1,182 @@
+/* ---------- Kasir ---------- */
+/* Keranjang mengikuti --cart-w, tapi selalu menyisakan ruang untuk daftar barang. */
+.pos { position: relative; --cart-col: clamp(300px, var(--cart-w), min(640px, max(300px, 100vw - var(--side-space, 0px) - 420px))); display: grid; grid-template-columns: minmax(0, 1fr) var(--cart-col); height: 100vh; height: 100dvh; }
+.pos-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 16px 16px 0; }
+.pos-main .errbar { margin: 0 0 10px; }
+.pos-head { display: none; }
+.pos-top .search-box { margin: 0; }
+.pos-top .search-box input { height: 48px; font-size: 16px; background: #fff; border: 1.5px solid var(--brand); border-radius: 12px; }
+.pos-top .search-box > svg { left: 14px; }
+.filters { display: flex; align-items: center; gap: 8px; padding: 12px 0; overflow-x: auto; scrollbar-width: none; }
+.fchip { flex: none; min-height: 40px; padding: 0 17px; border-radius: 20px; border: 1px solid var(--line-strong); background: #fff; font-size: 14px; font-weight: 600; }
+.fchip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.today-link { flex: none; margin-left: auto; padding: 8px 6px; font-size: 12.5px; font-weight: 700; color: var(--brand); text-decoration: none; }
+
+.tiles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); grid-auto-rows: max-content; gap: 10px; align-content: start; padding: 2px 2px 16px; }
+.tiles-empty { margin-bottom: 16px; }
+.tile { position: relative; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 72px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); }
+.tile:hover { border-color: #c9d8cd; }
+.tile:not(.is-out) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tile:not(.is-out):active { background: var(--brand-soft); }
+.tile.in-cart { border-color: var(--brand); background: var(--brand-softer); }
+.tile.is-out { opacity: .6; }
+.tile .product-thumb { width: 48px; height: 48px; }
+.tile-text { flex: 1; min-width: 0; }
+.tile-name { font-weight: 700; font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.tile-meta { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.tile-meta strong { color: var(--brand-dark); white-space: nowrap; }
+.tile-meta span { white-space: nowrap; }
+.tile-meta .is-low { color: #8a5a12; font-weight: 700; }
+.tile-meta .is-empty { color: var(--danger); font-weight: 700; }
+.tile-contents { margin-top: 2px; font-size: 11.5px; line-height: 1.35; color: var(--muted); }
+.tile-ctrl { display: flex; align-items: center; gap: 4px; flex: none; }
+.step { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; }
+.step.less { border: 1px solid #7f9187; background: #fff; }
+.step.add { background: var(--brand-soft); color: var(--brand-dark); }
+.tile.in-cart .step.add { background: var(--brand); color: #fff; }
+.tile-qty { min-width: 30px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.cart { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; background: #fff; border-left: 1px solid var(--line); }
+.cart-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.cart-head h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 800; }
+.cart-back { display: none; }
+.cart-scroll { flex: 1 1 0; min-height: 110px; overflow-y: auto; padding: 0 16px; }
+.cart-empty { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 36px 12px 16px; text-align: center; color: var(--muted); }
+.cart-empty-icon { width: 52px; height: 52px; margin-bottom: 8px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: var(--brand-softer); color: var(--brand); }
+.cart-empty strong { color: var(--ink); font-size: 14.5px; }
+.cart-empty p { margin: 2px 0 0; max-width: 230px; font-size: 13px; line-height: 1.45; }
+.cart-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ci-top { display: flex; justify-content: space-between; gap: 10px; }
+.cart-name { min-width: 0; font-weight: 700; font-size: 14px; }
+.ci-top .sub { flex: none; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cart-contents { margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+.ci-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.cart-meta { min-width: 0; font-size: 12.5px; color: var(--muted); }
+.cart-ctrl { display: flex; align-items: center; gap: 4px; flex: none; }
+.cart-ctrl .step { width: 36px; height: 36px; border-radius: 10px; }
+.qty { width: 52px; padding: 6px 2px; text-align: center; font-weight: 800; border-color: transparent; background: transparent; -moz-appearance: textfield; appearance: textfield; }
+.qty::-webkit-inner-spin-button, .qty::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ci-remove { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; margin-left: 4px; padding: 0; border-radius: 10px; color: var(--danger); }
+.ci-remove:hover { background: var(--danger-soft); }
+
+.cart-foot { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-strong); background: var(--surface-2); }
+.totalbox {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 16px; border-radius: 16px; color: #fff;
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand));
+  box-shadow: 0 8px 20px rgba(15, 107, 69, .18);
+}
+.totalbox .label { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.totalbox .amount { font-size: 27px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.paytype { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.paytype button, .chip { min-height: 40px; border-radius: 11px; border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2); font-size: 13.5px; font-weight: 700; }
+.paytype button[aria-pressed="true"], .chip[aria-pressed="true"] { border: 2px solid var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
+.chip { padding: 0 4px; white-space: nowrap; }
+.paidwrap { display: flex; align-items: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.paidwrap:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15, 107, 69, .12); }
+.paidwrap span { padding: 0 4px 0 14px; font-size: 16px; font-weight: 800; color: var(--brand); }
+.paidwrap input { border: 0; box-shadow: none; padding: 9px 12px 9px 6px; background: transparent; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.paidwrap input:focus { box-shadow: none; }
+.changebox { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+.changebox .label { font-size: 14px; font-weight: 700; }
+.changebox .amount { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.changebox.ok { background: var(--brand-soft); border-color: #cfe6d9; color: var(--brand-dark); }
+.changebox.short { background: var(--danger-soft); border-color: #f3d2cd; color: var(--danger); }
+.checkout-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); }
+.btn-checkout { width: 100%; margin-top: 14px; min-height: 48px; border-radius: 13px; font-size: 15px; }
+.checkout-bar .btn-checkout { margin-top: 0; min-height: 52px; font-size: 16.5px; box-shadow: 0 8px 20px rgba(15, 107, 69, .22); }
+.pending-note { padding: 9px 12px; border-radius: 12px; border: 1px solid #ecd9a8; background: var(--amber-soft); color: #6f480e; font-size: 13px; font-weight: 600; line-height: 1.45; }
+.on-phone { display: none; }
+.paybar { display: none; }
+.chip-count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--amber-soft); color: #6f480e; font-size: 12px; font-weight: 800; line-height: 20px; }
+
+/* Layar pendek (laptop kecil): rapatkan bagian bayar. */
+@media (min-width: 901px) and (max-height: 720px) {
+  .cart-foot { gap: 6px; padding: 8px 14px; }
+  .totalbox { padding: 8px 14px; }
+  .totalbox .amount { font-size: 23px; }
+  .paytype button, .chip { min-height: 34px; }
+  .paidwrap input { padding-top: 6px; padding-bottom: 6px; font-size: 17px; }
+  .changebox { padding: 3px 12px; }
+  .checkout-bar .btn-checkout { min-height: 44px; }
+}
+
+/* Komputer: keranjang selalu terlihat; kartu barang satu tombol besar. */
+@media (min-width: 901px) {
+  .tile .step.less { display: none; }
+  .tile .step.add { width: 36px; height: 36px; border-radius: 10px; }
+  .tile .step.add::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+  .tile-qty { position: absolute; top: -7px; right: -5px; z-index: 1; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--brand); color: #fff; font-size: 12px; line-height: 22px; }
+  .tiles { padding-top: 8px; }
+  .filters { flex-wrap: wrap; } /* daftar bisa sempit kalau keranjang dilebarkan */
+}
+
+@media (max-width: 1024px) {
+  .pos { height: calc(100vh - var(--botnav-h)); height: calc(100dvh - var(--botnav-h)); }
+}
+
+@media (max-width: 900px) {
+  .pos { display: block; height: auto; }
+  .resizer-cart { display: none; }
+  .pos-main { display: block; padding: 0 0 96px; }
+  .pos-main .errbar { margin: 10px 14px; }
+  .pos-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 8px; }
+  .pos-main .low-alert { margin: 0 16px 4px; }
+  .filters .fchip { padding: 0 13px; } /* supaya chip Menipis tidak terpotong di HP */
+  .pos-head span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--muted); }
+  .pos-brand { display: flex; align-items: center; gap: 10px; flex: none; }
+  .pos-brand h1 { margin: 0; font-size: 20px; }
+  .pos-top { position: sticky; top: 0; z-index: 10; padding: 6px 16px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .pos-top .search-box input { border: 1px solid #7f9187; }
+  .filters { padding: 10px 0; }
+  .fchip { min-height: 44px; border-radius: 22px; }
+  .today-link { display: none; }
+  .tiles { display: block; overflow: visible; padding: 0; background: #fff; }
+  /* Barang di luar layar tidak digambar: gulir tetap ringan walau barangnya ratusan. */
+  .tile { padding: 10px 12px 10px 16px; border: 0; border-bottom: 1px solid #e9eee9; border-radius: 0; box-shadow: none; content-visibility: auto; contain-intrinsic-size: auto 72px; }
+  .tiles-empty { margin: 16px; }
+
+  /* Keranjang menjadi layar bayar terpisah. */
+  .cart { display: none; }
+  .cart.open { display: flex; position: fixed; inset: 0; z-index: 60; border: 0; overscroll-behavior: contain; }
+  .cart-back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; padding: 0; border-radius: 12px; }
+  .cart-ctrl .step, .ci-remove { width: 44px; height: 44px; }
+  .paytype button, .chip { min-height: 44px; }
+  .checkout-bar .btn-checkout { min-height: 56px; font-size: 17px; }
+  .on-wide { display: none; }
+  .on-phone { display: inline; }
+
+  .paybar {
+    display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(var(--botnav-h) + 10px); z-index: 30;
+    align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 18px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--brand-dark), var(--brand)); color: #fff; font-size: 14px; font-weight: 700;
+    box-shadow: 0 12px 28px rgba(8, 43, 30, .28);
+  }
+  .paybar strong { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+}
+
+/* HP saat keyboard terbuka: rapatkan layar bayar. */
+@media (max-width: 900px) and (max-height: 600px) {
+  .cart-head { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+  .cart-scroll { min-height: 0; }
+  .cart-foot { gap: 6px; padding: 8px 14px; }
+  .totalbox { padding: 6px 14px; }
+  .totalbox .amount { font-size: 21px; }
+  .paytype button, .chip { min-height: 40px; }
+  .paidwrap input { padding-top: 6px; padding-bottom: 6px; font-size: 17px; }
+  .changebox { padding: 2px 12px; }
+  .checkout-bar { gap: 6px; }
+  .checkout-bar .btn-checkout { min-height: 46px; }
+}
+
+/* Sedang mencari dengan keyboard terbuka: beri ruang sebanyak mungkin untuk daftar barang. */
+@media (max-width: 900px) and (max-height: 600px) {
+  body:has(.pos-top input:focus) .botnav, body:has(.pos-top input:focus) .pos-head, body:has(.pos-top input:focus) .low-alert { display: none; }
+  body:has(.pos-top input:focus) .paybar { bottom: 8px; min-height: 48px; }
+  body:has(.pos-top input:focus) .filters { padding: 6px 0; }
+}
+
+@media (max-width: 640px) {
+  .totalbox .amount { font-size: 24px; }
+}
