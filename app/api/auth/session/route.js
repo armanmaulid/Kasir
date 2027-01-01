@@ -1,18 +1,9 @@
-import { db, ensureSchema } from '../../../../lib/db.js';
-import { getUser, fail } from '../../../../lib/auth.js';
+import { publicRoute } from '@/server/http.js';
+import { getUser } from '@/server/auth.js';
+import { getSettings } from '@/server/catalog.js';
 
-export const dynamic = 'force-dynamic';
-
-// Info seadanya untuk layar login dan menu: pengguna yang sedang masuk + nama toko.
-export async function GET(req) {
-  try {
-    await ensureSchema();
-    const [user, [st]] = await Promise.all([getUser(req), db()`SELECT name FROM settings WHERE id = 1`]);
-    return Response.json(
-      { authenticated: !!user, user, storeName: st?.name || 'MULIA STORE' },
-      { headers: { 'Cache-Control': 'no-store' } }
-    );
-  } catch (e) {
-    return fail(e);
-  }
-}
+// Pengguna yang sedang masuk (atau null) + info toko, untuk layar login dan menu.
+export const GET = publicRoute(async ({ req }) => {
+  const [user, settings] = await Promise.all([getUser(req), getSettings()]);
+  return { user, settings };
+});

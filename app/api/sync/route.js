@@ -1,26 +1,31 @@
-import { db, ensureSchema, TZ } from '../../../lib/db.js';
-import { requireAuth, fail } from '../../../lib/auth.js';
+import { db, TZ } from '@/server/db.js';
+import { staffRoute } from '@/server/http.js';
+import { getSettings, listProducts, listBundles, todayTotals } from '@/server/catalog.js';
 
-export const dynamic = 'force-dynamic';
-
-// "Ada yang berubah?" Kasir menanyakan ini tiap beberapa detik; jawabannya cuma satu kode pendek.
-// Data lengkap baru diambil kalau kodenya berbeda, supaya hemat kuota dan baterai.
-export async function GET(req) {
-  const denied = await requireAuth(req);
-  if (denied) return denied;
-  try {
-    await ensureSchema();
-    const [row] = await db()`
-      SELECT md5(concat_ws('|',
-        (SELECT string_agg(md5(p::text), '' ORDER BY p.id) FROM products p),
-        (SELECT string_agg(md5(b::text), '' ORDER BY b.id) FROM bundles b),
-        (SELECT string_agg(md5(i::text), '' ORDER BY i.id) FROM bundle_items i),
-        (SELECT md5(s::text) FROM settings s WHERE s.id = 1),
-        (SELECT concat(count(*), ':', max(x.id), ':', count(*) FILTER (WHERE x.voided)) FROM sales x WHERE x.created_at >= now() - interval '2 days'),
-        (now() AT TIME ZONE ${TZ}::text)::date::text
-      )) AS v`;
-    return Response.json({ v: row.v }, { headers: { 'Cache-Control': 'no-store' } });
-  } catch (e) {
-    return fail(e);
-  }
+// Kode pendek yang berubah setiap kali barang, paket, info toko, penjualan, atau tanggal berubah.
+async function storeVersion() {
+  const [row] = await db()`
+    SELECT md5(concat_ws('|',
+      (SELECT string_agg(md5(p::text), '' ORDER BY p.id) FROM products p),
+      (SELECT string_agg(md5(b::text), '' ORDER BY b.id) FROM bundles b),
+      (SELECT string_agg(md5(i::text), '' ORDER BY i.id) FROM bundle_items i),
+      (SELECT md5(s::text) FROM settings s WHERE s.id = 1),
+      (SELECT concat(count(*), ':', max(x.id), ':', count(*) FILTER (WHERE x.voided)) FROM sales x WHERE x.created_at >= now() - interval '2 days'),
+      (now() AT TIME ZONE ${TZ}::text)::date::text
+    )) AS v`;
+  return row.v;
 }
+
+// Data toko untuk layar kasir dan produk. Kasir menanyakan ini tiap beberapa detik:
+// GET /api/sync?v=<kode terakhir> -> { v } saja kalau tidak ada perubahan (hemat kuota dan baterai),
+// atau { v, products, bundles, today, settings } kalau ada.
+export const GET = staffRoute(async ({ req, user }) => {
+  const seen = new URL(req.url).searchParams.get('v');
+  // Kode dibaca sebelum datanya, jadi data tidak pernah lebih lama daripada kodenya.
+  const v = await storeVersion();
+  if (seen === v) return { v };
+  const [products, bundles, today, settings] = await Promise.all([
+    listProducts({ admin: user.role === 'admin' }), listBundles(), todayTotals(), getSettings()
+  ]);
+  return { v, products, bundles, today, settings };
+});
