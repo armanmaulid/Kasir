@@ -1,15 +1,45 @@
 /* ---------- Toko online (/belanja) ---------- */
 .shop { max-width: 900px; margin: 0 auto; padding: 16px 16px 90px; }
-.shop-bar { display: flex; bottom: 12px; max-width: 868px; margin: 0 auto; }
+.shop-bar { display: flex; bottom: 12px; max-width: 868px; margin: 0 auto; white-space: nowrap; }
+.shop-bar-sum { display: flex; flex-direction: column; align-items: flex-start; font-size: 12px; line-height: 1.25; }
+.shop-bar-sum strong { font-size: 16px; }
+.shop-search { position: sticky; top: 8px; z-index: 5; }
+.shop-search input { min-height: 48px; box-shadow: var(--shadow); }
+.shop-search .sort-pill { box-shadow: var(--shadow); }
 .shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .shop-head h1 { margin: 0; font-size: 22px; }
 .shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .shop-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 14px 0; }
 .shop-grid .add-btn { flex: none; margin-top: auto; min-height: 44px; }
 .shop-grid .pname { min-height: 2.6em; overflow-wrap: anywhere; }
-.shop-grid .pprice span { white-space: nowrap; }
+.shop-grid .pprice span { display: block; white-space: nowrap; } /* satuan di baris sendiri supaya semua kartu sama */
 .shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
 .shop-noimg { display: flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand-dark); font-weight: 800; font-size: 28px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .stepper .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
 .shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* ---------- Checkout ---------- */
+.box.checkout { max-width: 480px; overscroll-behavior: contain; }
+.checkout-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.checkout-head h2 { margin: 0; }
+.checkout-lines { margin: 8px 0 0; padding: 0; list-style: none; }
+.checkout-lines li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.checkout-item { min-width: 0; }
+.checkout-item strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.checkout-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+.checkout-lines .stepper { flex: none; gap: 8px; margin: 0; }
+.checkout .modal-actions .btn-checkout { margin-top: 0; }
+.checkout .paytype { margin-top: 5px; }
+.checkout .paytype button { min-height: 46px; }
+.only-option { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 5px; padding: 11px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.only-option small { font-weight: 500; color: var(--muted); }
+.pay-info { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--brand-softer); border: 1px solid var(--brand-soft); font-size: 13.5px; }
+.pay-info p { margin: 4px 0 0; color: var(--muted); }
+.pay-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.pay-account small { display: block; color: var(--muted); }
+.pay-number { display: block; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .overlay:has(> .box.checkout) { align-items: flex-end; padding: 0; }
+  .box.checkout { max-width: none; max-height: 94vh; max-height: 94dvh; border-radius: 28px 28px 0 0; }
+}

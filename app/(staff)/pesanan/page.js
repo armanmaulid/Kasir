@@ -1,9 +1,10 @@
 'use client';
 
 // Pesanan dari toko online yang menunggu diserahkan.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/client/api.js';
 import { useApi, usePolling } from '@/client/hooks.js';
+import { publishOrders } from '@/client/new-orders.js';
 import { shareShop } from '@/client/share.js';
 import { useStaff } from '@/components/StaffShell.js';
 import { useConfirm } from '@/components/ConfirmDialog.js';
@@ -21,6 +22,7 @@ export default function PesananPage() {
   const [confirmDialog, confirm] = useConfirm();
   const [toast, notify] = useToast();
   const orders = data?.orders;
+  useEffect(() => { if (orders) publishOrders(orders.length); }, [orders]);
 
   async function act(o, action, done) {
     setActionError('');

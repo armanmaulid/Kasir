@@ -10,7 +10,7 @@ import Receipt from '@/components/Receipt.js';
 import ConfirmDialog from '@/components/ConfirmDialog.js';
 import LowStockAlert from '@/components/LowStockAlert.js';
 import { useToast } from '@/components/Toast.js';
-import { usePolling } from '@/client/hooks.js';
+import { useLayer, usePolling } from '@/client/hooks.js';
 import { useStoreData } from '@/client/store-data.js';
 import { publishLow } from '@/client/low-stock.js';
 import { catalogEntries, countLow } from '@/lib/catalog.js';
@@ -56,17 +56,8 @@ export default function KasirPage() {
   const keepKeyboard = useRef((e) => { if (document.activeElement === searchRef.current) e.preventDefault(); }).current;
 
   // Layar bayar di HP ikut tombol kembali.
-  const [showPay, setShowPay] = useState(false);
-  useEffect(() => {
-    const onPop = () => setShowPay(false);
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-  const openPay = () => { searchRef.current?.blur(); window.history.pushState({ ...window.history.state, kasirPay: true }, ''); setShowPay(true); };
-  const closePay = () => {
-    if (window.history.state?.kasirPay) window.history.back();
-    setShowPay(false);
-  };
+  const [showPay, showPayLayer, closePay] = useLayer('kasirPay');
+  const openPay = () => { searchRef.current?.blur(); showPayLayer(); };
   useEffect(() => { if (showPay && data && !count) closePay(); }, [showPay, data, count]);
 
   useEffect(() => {

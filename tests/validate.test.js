@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseItems, parseProduct, parseBundle, requestIdOf } from '../server/validate.js';
+import { parseItems, parseProduct, parseBundle, requestIdOf, parseShopOptions } from '../server/validate.js';
 
 test('isi keranjang yang tidak masuk akal ditolak', () => {
   assert.deepEqual(parseItems([{ type: 'product', id: 3, qty: '0.5' }]), [{ type: 'product', id: '3', qty: 0.5 }]);
@@ -25,4 +25,14 @@ test('barang: bawaan diisi, link foto harus https', () => {
 test('barang yang sama di satu paket digabung', () => {
   const b = parseBundle({ name: 'Paket', price: 1, items: [{ product_id: 1, qty: 1 }, { product_id: 1, qty: 2 }] });
   assert.deepEqual(b.items, [{ product_id: '1', qty: 3 }]);
+});
+
+test('toko online: minimal satu cara ambil dan bayar, rekening harus lengkap', () => {
+  const open = { pickup_on: true, delivery_on: false, cash_on: false, transfer_on: true };
+  const s = parseShopOptions({ ...open, accounts: [{ bank: ' BCA ', number: '123 456 7890', holder: 'Rina' }, { bank: '', number: '', holder: '' }] });
+  assert.deepEqual(s.accounts, [{ bank: 'BCA', number: '123 456 7890', holder: 'Rina' }]);
+  assert.equal(s.delivery_on, false);
+  assert.throws(() => parseShopOptions({ ...open, pickup_on: false }), /ambil di toko atau diantar/);
+  assert.throws(() => parseShopOptions({ ...open, transfer_on: false }), /tunai atau transfer/);
+  assert.throws(() => parseShopOptions({ ...open, accounts: [{ bank: 'BCA', number: 'abc' }] }), /nomornya/);
 });

@@ -8,6 +8,8 @@ Fitur:
   Kasir hanya berjualan, melihat riwayat, dan menyelesaikan pesanan online.
 - **Supplier**, deskripsi, barcode, foto, harga beli, dan batas stok menipis per barang.
 - **Toko online** di `/belanja` dan menu **Pesanan Online** untuk staf.
+- Admin bisa membuka atau menutup ambil di toko, pengantaran, tunai, dan transfer, serta mengisi rekening/e-wallet (Kelola toko, **Pengaturan toko online**).
+- Barang bisa diurutkan menurut nama, harga, atau waktu ditambahkan, di kasir dan toko online.
 - **Ringkasan admin** di Riwayat: penjualan per kasir, laba kotor, stok menipis; transaksi bisa dibatalkan.
 - **Login email & password** dengan sesi server (cookie HttpOnly, berlaku 12 jam) dan
   tombol Keluar. Tanpa login, semua data toko tertutup.

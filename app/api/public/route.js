@@ -37,6 +37,14 @@ export const POST = publicRoute(async ({ req }) => {
   if (!items) reject('Keranjang tidak valid');
   if (!who.name || who.phone.replace(/\D/g, '').length < 8) reject('Isi nama dan nomor HP yang benar.');
   if (who.delivery === 'antar' && !who.address) reject('Isi alamat pengantaran.');
+  // Admin bisa mematikan salah satu cara, jadi diperiksa lagi di sini walau tombolnya sudah disembunyikan.
+  const open = await getSettings();
+  if (!(who.delivery === 'antar' ? open.delivery_on : open.pickup_on)) {
+    reject(who.delivery === 'antar' ? 'Pengantaran sedang tidak tersedia.' : 'Ambil di toko sedang tidak tersedia.', 409);
+  }
+  if (!(who.payment === 'transfer' ? open.transfer_on : open.cash_on)) {
+    reject(who.payment === 'transfer' ? 'Pembayaran transfer sedang tidak tersedia.' : 'Pembayaran tunai sedang tidak tersedia.', 409);
+  }
 
   // Batasi pesanan iseng: 5 pesanan per 10 menit dari satu jaringan
   const ipHash = clientIpHash(req, 'order');

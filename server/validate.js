@@ -86,3 +86,23 @@ export function parseSettings(b) {
   if (s.phone.length > 30) reject('Nomor kontak terlalu panjang');
   return s;
 }
+
+// Pengaturan toko online: minimal satu cara ambil dan satu cara bayar tetap terbuka.
+export function parseShopOptions(b) {
+  const s = {
+    pickup_on: b.pickup_on === true,
+    delivery_on: b.delivery_on === true,
+    cash_on: b.cash_on === true,
+    transfer_on: b.transfer_on === true
+  };
+  if (!s.pickup_on && !s.delivery_on) reject('Nyalakan minimal satu: ambil di toko atau diantar.');
+  if (!s.cash_on && !s.transfer_on) reject('Nyalakan minimal satu: tunai atau transfer.');
+  s.accounts = (Array.isArray(b.accounts) ? b.accounts : [])
+    .map((a) => ({ bank: text(a?.bank, 40), number: text(a?.number, 40), holder: text(a?.holder, 60) }))
+    .filter((a) => a.bank || a.number || a.holder);
+  if (s.accounts.length > 5) reject('Maksimal 5 rekening atau e-wallet.');
+  for (const a of s.accounts) {
+    if (!a.bank || !/^[0-9+][0-9 .-]{3,}$/.test(a.number)) reject('Lengkapi nama bank/e-wallet dan nomornya (angka saja).');
+  }
+  return s;
+}
