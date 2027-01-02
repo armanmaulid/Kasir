@@ -45,6 +45,7 @@ const PATHS = {
       <path d="M21 12H9" />
     </>
   ),
+  sort: <><path d="M7 4v16" /><path d="m3 16 4 4 4-4" /><path d="M17 20V4" /><path d="m21 8-4-4-4 4" /></>,
   search: (
     <>
       <circle cx="11" cy="11" r="6.5" />

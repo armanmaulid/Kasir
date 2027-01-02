@@ -5,10 +5,12 @@
 import Link from 'next/link';
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { api } from '@/client/api.js';
-import { useStable } from '@/client/hooks.js';
+import { useSort, useStable } from '@/client/hooks.js';
 import { rp, fmtQty } from '@/lib/format.js';
+import { sortEntries } from '@/lib/sort.js';
 import Icon from '@/components/Icons.js';
 import SearchBox from '@/components/SearchBox.js';
+import SortSelect from '@/components/SortSelect.js';
 import Thumb from '@/components/Thumb.js';
 
 const FILTERS = [['semua', 'Semua'], ['terlaris', 'Terlaris'], ['paket', 'Paket'], ['menipis', 'Menipis']];
@@ -66,6 +68,7 @@ export default memo(function ProductList({ entries, cart, onStep, onAdd, today, 
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('semua');
   const [topIds, setTopIds] = useState([]);
+  const [sort, setSort] = useSort('kasir-urutan');
   // Huruf yang diketik langsung muncul; daftar menyusul tanpa menahan keyboard.
   const query = useDeferredValue(search).trim().toLowerCase();
 
@@ -79,7 +82,9 @@ export default memo(function ProductList({ entries, cart, onStep, onAdd, today, 
   }, [searchRef]);
 
   // Saat mencari, semua barang dan paket ikut dicari, apa pun filternya.
-  const tiles = useMemo(() => {
+  // Terlaris memakai urutan penjualan; yang lain mengikuti pilihan urutan.
+  const ranked = filter === 'terlaris' && !query;
+  const matched = useMemo(() => {
     const { products, bundles, byKey } = entries;
     if (query || filter === 'semua') {
       return [...products.filter((p) => matches(p, query)), ...bundles.filter((b) => b.name.toLowerCase().includes(query))];
@@ -88,6 +93,7 @@ export default memo(function ProductList({ entries, cart, onStep, onAdd, today, 
     if (filter === 'menipis') return products.filter((p) => p.low);
     return topIds.map((id) => byKey['p:' + id]).filter(Boolean);
   }, [entries, query, filter, topIds]);
+  const tiles = useMemo(() => (ranked ? matched : sortEntries(matched, sort)), [matched, ranked, sort]);
 
   // Scanner barcode mengetik kode lalu Enter
   function onScan(e) {
@@ -114,9 +120,12 @@ export default memo(function ProductList({ entries, cart, onStep, onAdd, today, 
     <>
       <div className="pos-top">
         {notice && <div className="errbar" role="alert">{notice}</div>}
-        <SearchBox inputRef={searchRef} value={search} onChange={setSearch} onKeyDown={onScan}
-          placeholder="Cari nama barang" aria-label="Cari barang atau paket"
-          onClear={() => { setSearch(''); searchRef.current?.focus(); }} clearProps={{ onMouseDown: keepKeyboard }} />
+        <div className="search-row">
+          <SearchBox inputRef={searchRef} value={search} onChange={setSearch} onKeyDown={onScan}
+            placeholder="Cari nama barang" aria-label="Cari barang atau paket"
+            onClear={() => { setSearch(''); searchRef.current?.focus(); }} clearProps={{ onMouseDown: keepKeyboard }} />
+          {!ranked && <SortSelect value={sort} onChange={setSort} />}
+        </div>
         <div className="filters">
           {FILTERS.map(([key, label]) => (
             <button type="button" key={key} className="fchip" aria-pressed={filter === key} onMouseDown={keepKeyboard}

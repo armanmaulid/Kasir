@@ -4,6 +4,7 @@
 // lalu diperbarui hanya kalau server bilang ada perubahan.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, memory } from './api.js';
+import { publishOrders } from './new-orders.js';
 
 export function useStoreData(userId, setStore) {
   const saved = () => (memory.data?.userId === userId ? memory.data : null);
@@ -20,7 +21,8 @@ export function useStoreData(userId, setStore) {
     queue.current = queue.current.then(async () => {
       try {
         const known = shown.current;
-        const { settings, ...next } = await api('/api/sync' + (known ? `?v=${known.v}` : ''));
+        const { settings, orders, ...next } = await api('/api/sync' + (known ? `?v=${known.v}` : ''));
+        publishOrders(orders);
         if (next.products) {
           memory.data = { ...next, userId };
           shown.current = memory.data;

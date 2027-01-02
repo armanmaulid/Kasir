@@ -128,4 +128,11 @@ export const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS sales_created_idx ON sales (created_at)`,
   `CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at)`,
   `CREATE INDEX IF NOT EXISTS bundle_items_bundle_idx ON bundle_items (bundle_id)`,
+  // Pengaturan toko online: cara ambil dan bayar yang sedang dibuka, serta rekening tujuan transfer.
+  `ALTER TABLE settings
+    ADD COLUMN IF NOT EXISTS pickup_on   BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS delivery_on BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS cash_on     BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS transfer_on BOOLEAN NOT NULL DEFAULT TRUE,
+    ADD COLUMN IF NOT EXISTS accounts    JSONB NOT NULL DEFAULT '[]'::jsonb`,
 ];

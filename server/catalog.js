@@ -8,7 +8,7 @@ const PRODUCT_FIELDS = ['name', 'price', 'unit', 'stock', 'description', 'barcod
 export async function listProducts({ admin = false, publicOnly = false } = {}) {
   const rows = await db()`
     SELECT id::text AS id, name, price::float8 AS price, unit, stock::float8 AS stock,
-           description, barcode, image_url, visible,
+           description, barcode, image_url, visible, extract(epoch FROM created_at)::float8 AS added,
            cost::float8 AS cost, min_stock::float8 AS min_stock, supplier_id::text AS supplier_id
     FROM products WHERE (NOT ${publicOnly}::boolean OR visible) ORDER BY lower(name)`;
   return admin ? rows : rows.map(({ cost, supplier_id, ...rest }) => rest);
@@ -32,7 +32,7 @@ export async function updateProduct(id, p) {
 
 export function listBundles() {
   return db()`
-    SELECT b.id::text AS id, b.name, b.price::float8 AS price,
+    SELECT b.id::text AS id, b.name, b.price::float8 AS price, extract(epoch FROM b.created_at)::float8 AS added,
            coalesce(
              jsonb_agg(jsonb_build_object('product_id', bi.product_id::text, 'qty', bi.qty::float8) ORDER BY bi.id)
                FILTER (WHERE bi.id IS NOT NULL),
@@ -78,16 +78,27 @@ export async function updateBundle(id, { name, price, items }) {
 }
 
 export async function getSettings() {
-  const [row] = await db()`SELECT name, description, phone, address, whatsapp, email, hours FROM settings WHERE id = 1`;
+  const [row] = await db()`
+    SELECT name, description, phone, address, whatsapp, email, hours,
+           pickup_on, delivery_on, cash_on, transfer_on, accounts
+    FROM settings WHERE id = 1`;
   return row;
 }
 
 export async function saveSettings(s) {
-  const [row] = await db()`
+  await db()`
     UPDATE settings SET name = ${s.name}, description = ${s.description}, phone = ${s.phone},
       address = ${s.address}, whatsapp = ${s.whatsapp}, email = ${s.email}, hours = ${s.hours}
-    WHERE id = 1 RETURNING name, description, phone, address, whatsapp, email, hours`;
-  return row;
+    WHERE id = 1`;
+  return getSettings();
+}
+
+export async function saveShopOptions(s) {
+  await db()`
+    UPDATE settings SET pickup_on = ${s.pickup_on}, delivery_on = ${s.delivery_on}, cash_on = ${s.cash_on},
+      transfer_on = ${s.transfer_on}, accounts = ${JSON.stringify(s.accounts)}::jsonb
+    WHERE id = 1`;
+  return getSettings();
 }
 
 // Jumlah dan omzet hari ini menurut zona waktu toko.

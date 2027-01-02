@@ -8,15 +8,15 @@ import ResizeHandle from './ResizeHandle.js';
 import { useStaff } from './StaffShell.js';
 import { NAV, MANAGE } from './nav.js';
 import { useLowStock, useLowStockWatcher } from '@/client/low-stock.js';
+import { useNewOrders, useNewOrdersWatcher } from '@/client/new-orders.js';
 import { PANELS, applySize, saveSize, restoreSizes } from '@/client/panel-size.js';
 
-function NavBadge({ low }) {
-  const total = low ? low.habis + low.menipis : 0;
-  if (!total) return null;
+function NavBadge({ count, urgent, label }) {
+  if (!count) return null;
   return (
     <>
-      <span className={'nav-badge' + (low.habis ? ' out' : '')} aria-hidden="true">{total > 99 ? '99+' : total}</span>
-      <span className="sr-only">, {total} barang perlu dipesan</span>
+      <span className={'nav-badge' + (urgent ? ' out' : '')} aria-hidden="true">{count > 99 ? '99+' : count}</span>
+      <span className="sr-only">, {count} {label}</span>
     </>
   );
 }
@@ -38,6 +38,10 @@ export default function AppShell({ page, children }) {
   useLowStockWatcher(isAdmin && page.key !== 'kasir', page.key);
   const stored = useLowStock();
   const low = isAdmin ? stored : null;
+  useNewOrdersWatcher(page.key !== 'kasir' && page.key !== 'pesanan', page.key);
+  const orders = useNewOrders();
+  const orderBadge = <NavBadge count={orders} urgent label="pesanan menunggu" />;
+  const stockBadge = <NavBadge count={low ? low.habis + low.menipis : 0} urgent={low?.habis > 0} label="barang perlu dipesan" />;
 
   const active = page.key;
   const inManage = active === 'kelola' || MANAGE.some((n) => n.key === active);
@@ -73,17 +77,21 @@ export default function AppShell({ page, children }) {
         </div>
 
         <nav className="side-nav" aria-label="Navigasi utama">
-          {NAV.map((n) => <SideLink key={n.key} item={n} active={active === n.key} />)}
+          {NAV.map((n) => (
+            <SideLink key={n.key} item={n} active={active === n.key}>
+              {n.key === 'pesanan' && orderBadge}
+            </SideLink>
+          ))}
           {isAdmin && (
             <Link href="/kelola" aria-current={active === 'kelola' ? 'page' : undefined} title="Kelola toko"
               className={'side-link' + (inManage ? ' active' : '')}>
               <Icon name="settings" /> <span className="side-label">Kelola toko</span>
-              {!inManage && <NavBadge low={low} />}
+              {!inManage && stockBadge}
             </Link>
           )}
           {isAdmin && inManage && MANAGE.map((n) => (
             <SideLink key={n.key} item={n} active={active === n.key} className=" sub" iconSize={16}>
-              {n.key === 'supplier' && <NavBadge low={low} />}
+              {n.key === 'supplier' && stockBadge}
             </SideLink>
           ))}
         </nav>
@@ -117,11 +125,12 @@ export default function AppShell({ page, children }) {
         {NAV.map((n) => (
           <Link key={n.key} href={n.href} aria-current={active === n.key ? 'page' : undefined} className={active === n.key ? 'active' : ''}>
             <Icon name={n.icon} size={22} />{n.short}
+            {n.key === 'pesanan' && orderBadge}
           </Link>
         ))}
         <Link href="/kelola" aria-current={active === 'kelola' ? 'page' : undefined} className={inManage ? 'active' : ''}>
           <Icon name="more" size={22} />Lainnya
-          <NavBadge low={low} />
+          {stockBadge}
         </Link>
       </nav>
     </div>

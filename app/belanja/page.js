@@ -1,9 +1,17 @@
 'use client';
 
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import Icon from '@/components/Icons.js';
 import Logo from '@/components/Logo.js';
 import Thumb from '@/components/Thumb.js';
 import SaleLines from '@/components/SaleLines.js';
+import SearchBox from '@/components/SearchBox.js';
+import EmptyState from '@/components/EmptyState.js';
+import SortSelect from '@/components/SortSelect.js';
+import CheckoutSheet from './CheckoutSheet.js';
+import PayAccounts from './PayAccounts.js';
+import { useLayer, useSort } from '@/client/hooks.js';
+import { sortEntries } from '@/lib/sort.js';
 import { api } from '@/client/api.js';
 import { newRequestId } from '@/client/cart-store.js';
 import { catalogEntries, unsold } from '@/lib/catalog.js';
@@ -53,6 +61,18 @@ const ShopCard = memo(function ShopCard({ x, qty, onChange }) {
   );
 });
 
+// Cara ambil dan bayar. Admin bisa menutup salah satunya dari Pengaturan toko online.
+const CHOICES = {
+  delivery: [['ambil', 'Ambil di toko', 'pickup_on', 'Ambil di toko sedang tidak tersedia'], ['antar', 'Diantar', 'delivery_on', 'Pengantaran sedang tidak tersedia']],
+  payment: [['tunai', 'Tunai', 'cash_on', 'Pembayaran tunai sedang tidak tersedia'], ['transfer', 'Transfer', 'transfer_on', 'Transfer sedang tidak tersedia']]
+};
+function choose(all, settings, wanted) {
+  const options = all.filter(([, , flag]) => settings[flag] !== false);
+  const value = options.some(([key]) => key === wanted) ? wanted : (options[0] || all[0])[0];
+  const closed = all.find(([, , flag]) => settings[flag] === false)?.[3];
+  return { value, options: (options.length ? options : all).map(([key, text]) => [key, text]), closed };
+}
+
 export default function Belanja() {
   const [data, setData] = useState(null);
   const [cart, setCart] = useState({});
@@ -63,16 +83,9 @@ export default function Belanja() {
   const [done, setDone] = useState(null);
   const [unsure, setUnsure] = useState(false);
   const attempt = useRef(null);
-  // Bar keranjang di bawah layar tampil selama form pesanan belum kelihatan.
-  const [orderForm, setOrderForm] = useState(null);
-  const [formSeen, setFormSeen] = useState(false);
-  useEffect(() => {
-    setFormSeen(false);
-    if (!orderForm) return;
-    const watch = new IntersectionObserver(([entry]) => setFormSeen(entry.isIntersecting));
-    watch.observe(orderForm);
-    return () => watch.disconnect();
-  }, [orderForm]);
+  const [sort, setSort] = useSort('toko-urutan');
+  // Form pesanan dibuka lewat tombol Checkout; tombol kembali di HP menutupnya.
+  const [checkout, openCheckout, closeCheckout] = useLayer('checkout');
   const load = useCallback(() => api('/api/public').then(setData).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { // sinyal putus saat membuka halaman: coba lagi sendiri
@@ -88,7 +101,8 @@ export default function Belanja() {
     setCart(p.cart);
     setF(p.f);
     setUnsure(true);
-  }, []);
+    openCheckout();
+  }, [openCheckout]);
 
   const entries = useMemo(() => {
     if (!data) return [];
@@ -96,14 +110,18 @@ export default function Belanja() {
     return [...c.products, ...c.bundles];
   }, [data]);
   const query = useDeferredValue(search.trim().toLowerCase());
-  const list = useMemo(() => entries.filter((x) => x.name.toLowerCase().includes(query)), [entries, query]);
+  const list = useMemo(() => sortEntries(entries.filter((x) => x.name.toLowerCase().includes(query)), sort)
+    .sort((a, b) => (a.max < 1) - (b.max < 1)), [entries, query, sort]); // yang habis di paling bawah
   const change = useCallback((x, d) => setCart((c) => ({ ...c, [keyOf(x)]: Math.max(0, Math.min(x.max, (c[keyOf(x)] || 0) + d)) })), []);
+
+  const chosen = useMemo(() => entries.filter((x) => cart[keyOf(x)] > 0), [entries, cart]);
+  // Semua barang dikeluarkan dari checkout: tutup.
+  useEffect(() => { if (checkout && data && !chosen.length) closeCheckout(); }, [checkout, data, chosen.length, closeCheckout]);
 
   if (!data) return <div className="splash"><p>{error || 'Memuat toko...'}</p></div>;
   const { settings } = data;
-  const chosen = entries.filter((x) => cart[keyOf(x)] > 0);
   const total = chosen.reduce((s, x) => s + x.price * cart[keyOf(x)], 0);
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const choices = { delivery: choose(CHOICES.delivery, settings, f.delivery), payment: choose(CHOICES.payment, settings, f.payment) };
 
   async function submit(e) {
     e.preventDefault();
@@ -111,15 +129,18 @@ export default function Belanja() {
     setError('');
     const id = attempt.current || newRequestId();
     attempt.current = id;
-    writePending({ id, at: Date.now(), cart, f });
+    const form = { ...f, delivery: choices.delivery.value, payment: choices.payment.value };
+    writePending({ id, at: Date.now(), cart, f: form });
     let failed = '';
     try {
       const items = chosen.map((x) => ({ type: x.type, id: x.id, qty: cart[keyOf(x)] }));
-      const r = await api('/api/public', { method: 'POST', body: JSON.stringify({ ...f, items, requestId: id }) });
+      const r = await api('/api/public', { method: 'POST', body: JSON.stringify({ ...form, items, requestId: id }) });
       attempt.current = null;
       writePending(null);
       setUnsure(false);
-      setDone(r);
+      setDone({ ...r, payment: form.payment });
+      closeCheckout();
+      window.scrollTo(0, 0);
       // Kalau pelanggan menambah barang setelah percobaan pertama, tambahannya tetap di keranjang.
       setCart(r.repeated ? unsold(cart, r.sold, keyOf) : {});
     } catch (e2) {
@@ -160,46 +181,42 @@ export default function Belanja() {
           )}
           <SaleLines items={done.items} />
           <h3>Total {rp(done.total)}</h3>
+          {done.payment === 'transfer' && <PayAccounts accounts={settings.accounts} total={rp(done.total)} />}
           <div className="row-actions no-print">
-            {waNumber(settings.whatsapp) && <a className="btn btn-primary btn-sm" href={waLink(settings.whatsapp, `Halo, saya sudah pesan ${done.code} total ${rp(done.total)}`)}>Konfirmasi via WhatsApp</a>}
+            {waNumber(settings.whatsapp) && (
+              <a className="btn btn-primary btn-sm" href={waLink(settings.whatsapp, `Halo, saya sudah pesan ${done.code} total ${rp(done.total)}${done.payment === 'transfer' ? '. Ini bukti transfernya:' : ''}`)}>
+                {done.payment === 'transfer' ? 'Kirim bukti via WhatsApp' : 'Konfirmasi via WhatsApp'}
+              </a>
+            )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => window.print()}>Cetak</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDone(null)}>Belanja lagi</button>
           </div>
         </section>
       ) : (
         <>
-          <input placeholder="Cari barang..." aria-label="Cari barang" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="shop-search search-row">
+            <SearchBox placeholder="Cari barang..." aria-label="Cari barang" value={search} onChange={setSearch} />
+            <SortSelect value={sort} onChange={setSort} />
+          </div>
           <div className="product-grid shop-grid">
             {list.map((x) => <ShopCard key={keyOf(x)} x={x} qty={cart[keyOf(x)] || 0} onChange={change} />)}
           </div>
-
-          {chosen.length > 0 && (
-            <form className="panel" ref={setOrderForm} onSubmit={submit}>
-              <h2 className="panel-title">Pesanan · {rp(total)}</h2>
-              <SaleLines items={chosen.map((x) => ({ name: x.name, unit: x.unit, price: x.price, qty: cart[keyOf(x)] }))} />
-              <label className="lbl">Nama<input required maxLength={100} value={f.name} onChange={set('name')} /></label>
-              <label className="lbl">Nomor HP<input required type="tel" maxLength={30} value={f.phone} onChange={set('phone')} /></label>
-              <label className="lbl">Pengambilan
-                <select value={f.delivery} onChange={set('delivery')}><option value="ambil">Ambil di toko</option><option value="antar">Diantar</option></select>
-              </label>
-              {f.delivery === 'antar' && <label className="lbl">Alamat<textarea required maxLength={300} value={f.address} onChange={set('address')} /></label>}
-              <label className="lbl">Pembayaran
-                <select value={f.payment} onChange={set('payment')}><option value="tunai">Tunai</option><option value="transfer">Transfer</option></select>
-              </label>
-              {unsure && !busy && (
-                <p className="pending-note" role="alert">
-                  Belum ada jawaban dari toko. Periksa sinyal, lalu tekan &quot;Buat pesanan&quot; lagi. Pesanan tidak akan dobel.
-                </p>
-              )}
-              {error && <div className="errtext" role="alert">{error}</div>}
-              <button className="btn btn-primary btn-checkout" disabled={busy}>{busy ? 'Mengirim...' : 'Buat pesanan'}</button>
-            </form>
+          {list.length === 0 && (
+            <EmptyState icon="search" title={query ? 'Barang tidak ditemukan' : 'Belum ada barang'}
+              action={query ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSearch('')}>Tampilkan semua</button> : null}>
+              {query ? 'Coba kata yang lebih pendek.' : 'Silakan hubungi toko.'}
+            </EmptyState>
           )}
-          {chosen.length > 0 && !formSeen && (
-            <button type="button" className="floatbar shop-bar" onClick={() => orderForm?.scrollIntoView({ behavior: 'smooth' })}>
-              <span>{chosen.length} barang</span>
-              <strong>{rp(total)} · Lanjut pesan ↓</strong>
+          {chosen.length > 0 && (
+            <button type="button" className="floatbar shop-bar" onClick={openCheckout}>
+              <span className="shop-bar-sum">{chosen.length} barang<strong>{rp(total)}</strong></span>
+              <strong>Checkout <Icon name="arrowright" size={18} /></strong>
             </button>
+          )}
+          {checkout && chosen.length > 0 && (
+            <CheckoutSheet lines={chosen.map((x) => ({ x, qty: cart[keyOf(x)] }))} total={total} f={f} setF={setF}
+              choices={choices} accounts={settings.accounts} busy={busy} unsure={unsure} error={error}
+              onStep={change} onSubmit={submit} onClose={busy ? () => {} : closeCheckout} />
           )}
         </>
       )}
