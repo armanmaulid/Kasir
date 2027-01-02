@@ -25,3 +25,14 @@ export default function ConfirmDialog({ title, message, confirmLabel = 'Ya, lanj
     </Modal>
   );
 }
+
+// const [dialog, confirm] = useConfirm(); tampilkan {dialog}, lalu panggil confirm({ title, message, onConfirm }).
+// onConfirm menangani gagalnya sendiri; dialog ditutup setelah selesai.
+export function useConfirm() {
+  const [options, confirm] = useState(null);
+  const dialog = options && (
+    <ConfirmDialog {...options} onClose={() => confirm(null)}
+      onConfirm={async () => { await options.onConfirm(); confirm(null); }} />
+  );
+  return [dialog, confirm];
+}

@@ -8,6 +8,8 @@ import Icon from '@/components/Icons.js';
 import LowStockAlert from '@/components/LowStockAlert.js';
 import { MANAGE } from '@/components/nav.js';
 import { useLowStock } from '@/client/low-stock.js';
+import { shareShop } from '@/client/share.js';
+import { useToast } from '@/components/Toast.js';
 import SettingsModal from './SettingsModal.js';
 
 // "Kelola toko" untuk admin, "Lainnya" di HP (tempat tombol Keluar).
@@ -16,6 +18,7 @@ export default function KelolaPage() {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
+  const [toast, notify] = useToast();
   const isAdmin = user.role === 'admin';
   const stored = useLowStock();
   const low = isAdmin ? stored : null;
@@ -29,7 +32,7 @@ export default function KelolaPage() {
 
   return (
     <main className="page page-narrow">
-      <p className="page-subtitle">{user.name} · {user.role}</p>
+      <p className="page-subtitle">Masuk sebagai {user.name} · peran {isAdmin ? 'admin' : 'kasir'}</p>
       {error && <div className="errbar" role="alert">{error}</div>}
       <div className="menu-list">
         <LowStockAlert low={low} />
@@ -47,6 +50,11 @@ export default function KelolaPage() {
             <Icon name="chevron" size={16} />
           </button>
         )}
+        <button type="button" className="menu-item" onClick={() => shareShop(store.name, notify)}>
+          <span className="menu-icon"><Icon name="store" size={20} /></span>
+          <span className="menu-text"><strong>Bagikan toko online</strong><small>Kirim link pemesanan ke pelanggan</small></span>
+          <Icon name="chevron" size={16} />
+        </button>
         <button type="button" className="menu-item danger" onClick={async () => { await signOut(); router.replace('/'); }}>
           <span className="menu-icon"><Icon name="logout" size={20} /></span>
           <span className="menu-text"><strong>Keluar</strong><small>Keluar dari akun {user.name}</small></span>
@@ -54,8 +62,9 @@ export default function KelolaPage() {
       </div>
       {editing && (
         <SettingsModal settings={store} onClose={() => setEditing(false)}
-          onSaved={(s) => { setStore(s); setEditing(false); }} />
+          onSaved={(s) => { setStore(s); setEditing(false); notify('Info toko disimpan'); }} />
       )}
+      {toast}
     </main>
   );
 }

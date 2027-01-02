@@ -5,8 +5,8 @@ export default function manifest() {
     short_name: 'Mulia Store',
     start_url: '/',
     display: 'standalone',
-    background_color: '#f3f6f1',
-    theme_color: '#123d28',
+    background_color: '#eef1fc',
+    theme_color: '#dce6fd',
     lang: 'id',
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },

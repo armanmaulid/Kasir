@@ -4,52 +4,97 @@ import { useState } from 'react';
 import { api } from '@/client/api.js';
 import { useApi } from '@/client/hooks.js';
 import { useStaff } from '@/components/StaffShell.js';
-
-const EMPTY = { name: '', email: '', password: '', role: 'kasir' };
+import { useConfirm } from '@/components/ConfirmDialog.js';
+import { useToast } from '@/components/Toast.js';
+import Icon from '@/components/Icons.js';
+import ManageRow from '@/components/ManageRow.js';
+import Thumb from '@/components/Thumb.js';
+import UserModal from './UserModal.js';
+import PasswordModal from './PasswordModal.js';
 
 export default function PenggunaPage() {
   const { user } = useStaff();
   const { data, error, reload } = useApi('/api/users');
-  const [f, setF] = useState(EMPTY);
-  const [msg, setMsg] = useState(null);
-  const shown = msg || (error ? { err: true, text: error } : null);
+  const [adding, setAdding] = useState(false);
+  const [resetting, setResetting] = useState(null); // pengguna yang passwordnya diganti
+  const [confirmDialog, confirm] = useConfirm();
+  const [toast, notify] = useToast();
 
-  async function run(request, done) {
-    setMsg(null);
-    try { await request(); done?.(); setMsg({ text: 'Tersimpan.' }); await reload(); }
-    catch (e) { setMsg({ err: true, text: e.message }); }
-  }
-  const post = (body) => api('/api/users', { method: 'POST', body: JSON.stringify(body) });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-
-  function reset(u) {
-    const password = window.prompt(`Password baru untuk ${u.name} (minimal 8 karakter)`);
-    if (password) run(() => post({ id: u.id, password }));
-  }
+  const askRemove = (u) => confirm({
+    title: 'Hapus Akun',
+    message: `Hapus akun "${u.name}"? Akun ini tidak bisa dipakai masuk lagi. Riwayat penjualannya tetap ada.`,
+    confirmLabel: 'Hapus',
+    danger: true,
+    onConfirm: async () => {
+      try {
+        await api('/api/users?id=' + u.id, { method: 'DELETE' });
+        await reload();
+        notify('Akun dihapus');
+      } catch (e) {
+        if (!e.authRequired) notify(e.message, 'error');
+      }
+    }
+  });
 
   return (
     <main className="page page-narrow">
-      {shown && <div className={shown.err ? 'errbar' : 'hint'} role="status">{shown.text}</div>}
-      <form className="panel stack-item" onSubmit={(e) => { e.preventDefault(); run(() => post(f), () => setF(EMPTY)); }}>
-        <h3 className="panel-title">Tambah admin / kasir</h3>
-        <label className="lbl">Nama<input required maxLength={60} value={f.name} onChange={set('name')} /></label>
-        <label className="lbl">Email<input type="email" required autoComplete="off" value={f.email} onChange={set('email')} /></label>
-        <label className="lbl">Password (minimal 8 karakter)<input type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} /></label>
-        <label className="lbl">Peran
-          <select value={f.role} onChange={set('role')}><option value="kasir">Kasir</option><option value="admin">Admin</option></select>
-        </label>
-        <div className="row-actions"><button className="btn btn-primary btn-sm">Tambah</button></div>
-      </form>
-      {data?.users.map((u) => (
-        <section className="panel stack-item" key={u.id}>
-          <h3 className="panel-title">{u.name} <span className="badge">{u.role.toUpperCase()}</span>{u.id === user.id && ' (Anda)'}</h3>
-          <p className="panel-sub">{u.email}</p>
-          <div className="row-actions">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => reset(u)}>Ganti password</button>
-            {u.id !== user.id && <button type="button" className="btn-text danger" onClick={() => window.confirm(`Hapus akun ${u.name}?`) && run(() => api('/api/users?id=' + u.id, { method: 'DELETE' }))}>Hapus</button>}
+      {error && <div className="errbar" role="alert">{error}</div>}
+
+      <div className="manage-head">
+        <p className="page-subtitle">Akun untuk masuk ke aplikasi. Beri tiap kasir akun sendiri supaya penjualannya tercatat per orang.</p>
+        <div className="manage-actions">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={16} /> Tambah Pengguna
+          </button>
+        </div>
+      </div>
+
+      {!data ? (!error && <p className="hint">Memuat data pengguna...</p>) : (
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h2 className="panel-title">Daftar Pengguna</h2>
+              <p className="panel-sub">{data.users.length} akun terdaftar</p>
+            </div>
+          </div>
+          <div className="manage-list">
+            {data.users.map((u) => (
+              <ManageRow key={u.id}
+                thumb={<Thumb name={u.name} />}
+                actions={(
+                  <>
+                    <button type="button" className="btn btn-ghost btn-sm" aria-label={`Ganti password ${u.name}`} onClick={() => setResetting(u)}>
+                      <Icon name="lock" size={15} /> Ganti password
+                    </button>
+                    {u.id !== user.id && (
+                      <button type="button" className="icon-btn sm danger-soft" aria-label={`Hapus ${u.name}`} title="Hapus akun"
+                        onClick={() => askRemove(u)}>
+                        <Icon name="trash" size={16} />
+                      </button>
+                    )}
+                  </>
+                )}>
+                <div className="pname">
+                  {u.name} <span className="badge">{u.role.toUpperCase()}</span>
+                  {u.id === user.id && <span className="you"> (Anda)</span>}
+                </div>
+                <div className="manage-meta">{u.email}</div>
+              </ManageRow>
+            ))}
           </div>
         </section>
-      ))}
+      )}
+
+      {adding && (
+        <UserModal onClose={() => setAdding(false)}
+          onSaved={() => { setAdding(false); notify('Akun dibuat'); reload(); }} />
+      )}
+      {resetting && (
+        <PasswordModal target={resetting} onClose={() => setResetting(null)}
+          onSaved={() => { setResetting(null); notify('Password diganti'); }} />
+      )}
+      {confirmDialog}
+      {toast}
     </main>
   );
 }

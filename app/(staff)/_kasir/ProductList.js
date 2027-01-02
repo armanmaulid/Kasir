@@ -8,6 +8,7 @@ import { api } from '@/client/api.js';
 import { useStable } from '@/client/hooks.js';
 import { rp, fmtQty } from '@/lib/format.js';
 import Icon from '@/components/Icons.js';
+import SearchBox from '@/components/SearchBox.js';
 import Thumb from '@/components/Thumb.js';
 
 const FILTERS = [['semua', 'Semua'], ['terlaris', 'Terlaris'], ['paket', 'Paket'], ['menipis', 'Menipis']];
@@ -113,17 +114,9 @@ export default memo(function ProductList({ entries, cart, onStep, onAdd, today, 
     <>
       <div className="pos-top">
         {notice && <div className="errbar" role="alert">{notice}</div>}
-        <div className="search-box">
-          <Icon name="search" size={20} />
-          <input ref={searchRef} placeholder="Cari nama barang" onKeyDown={onScan} aria-label="Cari barang atau paket" enterKeyHint="search"
-            value={search} onChange={(e) => setSearch(e.target.value)} />
-          {search && (
-            <button type="button" className="search-clear" aria-label="Hapus pencarian" onMouseDown={keepKeyboard}
-              onClick={() => { setSearch(''); searchRef.current?.focus(); }}>
-              <Icon name="close" size={15} />
-            </button>
-          )}
-        </div>
+        <SearchBox inputRef={searchRef} value={search} onChange={setSearch} onKeyDown={onScan}
+          placeholder="Cari nama barang" aria-label="Cari barang atau paket"
+          onClear={() => { setSearch(''); searchRef.current?.focus(); }} clearProps={{ onMouseDown: keepKeyboard }} />
         <div className="filters">
           {FILTERS.map(([key, label]) => (
             <button type="button" key={key} className="fchip" aria-pressed={filter === key} onMouseDown={keepKeyboard}

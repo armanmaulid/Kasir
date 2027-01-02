@@ -2,32 +2,21 @@
 
 import { useState } from 'react';
 import { api } from '@/client/api.js';
-import Modal from '@/components/Modal.js';
+import FormModal from '@/components/FormModal.js';
 
 export default function SettingsModal({ settings, onClose, onSaved }) {
   const [f, setF] = useState({
     name: settings.name, description: settings.description, phone: settings.phone,
     address: settings.address || '', whatsapp: settings.whatsapp || '', email: settings.email || '', hours: settings.hours || ''
   });
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
 
-  async function save(e) {
-    e.preventDefault();
-    setBusy(true);
-    setErr('');
-    try {
-      const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(f) });
-      onSaved(r.settings);
-    } catch (e2) {
-      if (!e2.authRequired) setErr(e2.message);
-      setBusy(false);
-    }
+  async function save() {
+    const r = await api('/api/settings', { method: 'PUT', body: JSON.stringify(f) });
+    onSaved(r.settings);
   }
 
   return (
-    <Modal as="form" onSubmit={save} onClose={busy ? () => {} : onClose} label="Info Toko">
-      <h2>Info Toko</h2>
+    <FormModal title="Info Toko" onSubmit={save} onClose={onClose}>
       <label className="lbl" htmlFor="s-name">Nama toko</label>
       <input id="s-name" required maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <label className="lbl" htmlFor="s-desc">Deskripsi / info jualan</label>
@@ -43,11 +32,6 @@ export default function SettingsModal({ settings, onClose, onSaved }) {
         </div>
       ))}
       <div className="hint">Tampil di toko online dan di struk.</div>
-      {err && <div className="errtext" role="alert">{err}</div>}
-      <div className="modal-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Menyimpan...' : 'Simpan'}</button>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>Batal</button>
-      </div>
-    </Modal>
+    </FormModal>
   );
 }
