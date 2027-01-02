@@ -47,6 +47,15 @@ img.product-thumb { object-fit: cover; }
 .stock-pill.out { background: var(--danger-soft); color: var(--danger); }
 .add-btn { flex: 1; min-height: 38px; padding: 8px 12px; font-size: 13px; border-radius: 11px; }
 
+/* Bar mengambang di bawah layar: bayar di kasir, lanjut pesan di toko online. */
+.floatbar {
+  position: fixed; left: 12px; right: 12px; z-index: 30;
+  align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 18px; border-radius: 18px;
+  background: linear-gradient(135deg, var(--brand-dark), var(--brand)); color: #fff; font-size: 14px; font-weight: 700;
+  box-shadow: 0 12px 28px rgba(8, 43, 30, .28);
+}
+.floatbar strong { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+
 .empty-state {
   display: flex; align-items: center; gap: 14px; padding: 18px;
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
@@ -75,6 +84,15 @@ img.product-thumb { object-fit: cover; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
 .modal-actions .btn:first-child { flex: 1; }
+.modal-actions a { text-decoration: none; }
+/* Di popup panjang, tombol Simpan menempel di bawah tanpa perlu digulir dulu. */
+form.box > .modal-actions, .box.sticky > .modal-actions { position: sticky; bottom: -22px; margin: 16px -22px -22px; padding: 12px 22px 22px; background: var(--surface); border-top: 1px solid var(--line); }
+.pass-input { display: flex; gap: 8px; align-items: center; }
+.role-list { display: flex; flex-direction: column; gap: 8px; }
+.role-option { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 12px; cursor: pointer; }
+.role-option:has(input:checked) { border-color: var(--brand); background: var(--brand-softer); }
+.role-option input { width: 20px; height: 20px; flex: none; margin: 1px 0 0; accent-color: var(--brand); }
+.role-option small { display: block; font-size: 12.5px; color: var(--muted); }
 .errtext { margin-top: 10px; padding: 8px 10px; border-radius: 9px; background: var(--danger-soft); color: var(--danger); font-size: 13px; line-height: 1.4; }
 .dialog-msg { margin: 0 0 2px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
 .dialog-msg strong { color: var(--ink); }
@@ -112,7 +130,7 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 .row-line .right { text-align: right; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .row-actions a { text-decoration: none; }
-.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 14px 0; align-items: start; }
+.row-actions .push-right { margin-left: auto; }
 
 /* ---------- Splash ---------- */
 .splash { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); }
@@ -133,5 +151,6 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
   .empty-state .btn { margin-left: 0; }
   .form-row { grid-template-columns: 1fr; }
   .box { padding: 18px; border-radius: 18px; }
+  form.box > .modal-actions, .box.sticky > .modal-actions { bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px 18px; }
   .errbar { margin: 0 14px 10px; }
 }

@@ -63,6 +63,16 @@ export default function Belanja() {
   const [done, setDone] = useState(null);
   const [unsure, setUnsure] = useState(false);
   const attempt = useRef(null);
+  // Bar keranjang di bawah layar tampil selama form pesanan belum kelihatan.
+  const [orderForm, setOrderForm] = useState(null);
+  const [formSeen, setFormSeen] = useState(false);
+  useEffect(() => {
+    setFormSeen(false);
+    if (!orderForm) return;
+    const watch = new IntersectionObserver(([entry]) => setFormSeen(entry.isIntersecting));
+    watch.observe(orderForm);
+    return () => watch.disconnect();
+  }, [orderForm]);
   const load = useCallback(() => api('/api/public').then(setData).catch((e) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { // sinyal putus saat membuka halaman: coba lagi sendiri
@@ -164,7 +174,7 @@ export default function Belanja() {
           </div>
 
           {chosen.length > 0 && (
-            <form className="panel" onSubmit={submit}>
+            <form className="panel" ref={setOrderForm} onSubmit={submit}>
               <h2 className="panel-title">Pesanan · {rp(total)}</h2>
               <SaleLines items={chosen.map((x) => ({ name: x.name, unit: x.unit, price: x.price, qty: cart[keyOf(x)] }))} />
               <label className="lbl">Nama<input required maxLength={100} value={f.name} onChange={set('name')} /></label>
@@ -184,6 +194,12 @@ export default function Belanja() {
               {error && <div className="errtext" role="alert">{error}</div>}
               <button className="btn btn-primary btn-checkout" disabled={busy}>{busy ? 'Mengirim...' : 'Buat pesanan'}</button>
             </form>
+          )}
+          {chosen.length > 0 && !formSeen && (
+            <button type="button" className="floatbar shop-bar" onClick={() => orderForm?.scrollIntoView({ behavior: 'smooth' })}>
+              <span>{chosen.length} barang</span>
+              <strong>{rp(total)} · Lanjut pesan ↓</strong>
+            </button>
           )}
         </>
       )}

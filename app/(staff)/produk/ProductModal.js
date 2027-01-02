@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/client/api.js';
 import { useApi } from '@/client/hooks.js';
-import Modal from '@/components/Modal.js';
+import FormModal from '@/components/FormModal.js';
 import Thumb from '@/components/Thumb.js';
 import { DecimalInput, MoneyInput } from '@/components/NumberInput.js';
 import { compressImage, fileSize } from './photo.js';
@@ -27,8 +27,7 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
   });
   const suppliers = useApi('/api/suppliers').data?.suppliers || [];
   const set = (k) => (e) => setF((old) => ({ ...old, [k]: e.target.value }));
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
+  const [photoError, setPhotoError] = useState('');
   const unitList = [...new Set([...DEFAULT_UNITS, ...units])];
   const [uploading, setUploading] = useState(false);
   const [photoNote, setPhotoNote] = useState('');
@@ -40,37 +39,29 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
     if (!file) return;
     setUploading(true);
     setPhotoNote('');
-    setErr('');
+    setPhotoError('');
     try {
       const small = await compressImage(file);
       const r = await api('/api/images', { method: 'POST', body: small, headers: { 'Content-Type': small.type } });
       setF((old) => ({ ...old, image_url: r.url }));
       setPhotoNote(`Foto dikecilkan: ${fileSize(file.size)} menjadi ${fileSize(small.size)}`);
     } catch (e2) {
-      if (!e2.authRequired) setErr(e2.message);
+      if (!e2.authRequired) setPhotoError(e2.message);
     } finally {
       setUploading(false);
     }
   }
 
-  async function save(e) {
-    e.preventDefault();
-    setBusy(true);
-    setErr('');
-    try {
-      const body = JSON.stringify(f);
-      if (editing) await api(`/api/products/${product.id}`, { method: 'PUT', body });
-      else await api('/api/products', { method: 'POST', body });
-      onSaved();
-    } catch (e2) {
-      if (!e2.authRequired) setErr(e2.message);
-      setBusy(false);
-    }
+  async function save() {
+    const body = JSON.stringify(f);
+    if (editing) await api(`/api/products/${product.id}`, { method: 'PUT', body });
+    else await api('/api/products', { method: 'POST', body });
+    onSaved();
   }
 
   return (
-    <Modal as="form" onSubmit={save} onClose={busy ? () => {} : onClose} label={editing ? 'Edit Barang' : 'Tambah Barang'}>
-      <h2>{editing ? 'Edit Barang' : 'Tambah Barang'}</h2>
+    <FormModal title={editing ? 'Edit Barang' : 'Tambah Barang'} submitLabel={editing ? 'Simpan Perubahan' : '+ Tambah ke Daftar'}
+      submitDisabled={uploading} onSubmit={save} onClose={onClose}>
       <label className="lbl" htmlFor="pm-name">Nama barang</label>
       <input id="pm-name" placeholder="Mis. Minyak Goreng 2L" required maxLength={120} value={f.name}
         onChange={(e) => setF({ ...f, name: e.target.value })} />
@@ -123,6 +114,7 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
         )}
       </div>
       {photoNote && <div className="hint" role="status">{photoNote}</div>}
+      {photoError && <div className="errtext" role="alert">{photoError}</div>}
       {!uploaded && (
         <>
           <label className="lbl" htmlFor="pm-img">Atau link foto (https://)</label>
@@ -132,13 +124,6 @@ export default function ProductModal({ product = null, units = DEFAULT_UNITS, on
       <label className="check">
         <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} /> Tampilkan di toko online
       </label>
-      {err && <div className="errtext" role="alert">{err}</div>}
-      <div className="modal-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || uploading}>
-          {busy ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : '+ Tambah ke Daftar'}
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>Batal</button>
-      </div>
-    </Modal>
+    </FormModal>
   );
 }

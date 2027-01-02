@@ -101,7 +101,7 @@ export default function KasirPage() {
       </main>
 
       {count > 0 && !showPay && (
-        <button type="button" className="paybar" onMouseDown={keepKeyboard} onClick={openPay}>
+        <button type="button" className="floatbar paybar" onMouseDown={keepKeyboard} onClick={openPay}>
           <span>{count} barang</span>
           <strong>Bayar {rp(basket.total)} <Icon name="arrowright" size={18} /></strong>
         </button>

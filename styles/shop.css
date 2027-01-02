@@ -1,5 +1,6 @@
 /* ---------- Toko online (/belanja) ---------- */
-.shop { max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
+.shop { max-width: 900px; margin: 0 auto; padding: 16px 16px 90px; }
+.shop-bar { display: flex; bottom: 12px; max-width: 868px; margin: 0 auto; }
 .shop-head { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .shop-head h1 { margin: 0; font-size: 22px; }
 .shop-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }

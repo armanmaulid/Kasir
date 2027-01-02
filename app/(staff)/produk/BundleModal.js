@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { api } from '@/client/api.js';
-import Modal from '@/components/Modal.js';
+import FormModal from '@/components/FormModal.js';
 import Icon from '@/components/Icons.js';
 import { DecimalInput, MoneyInput } from '@/components/NumberInput.js';
 import { byIdOf } from '@/lib/catalog.js';
@@ -17,9 +17,6 @@ export default function BundleModal({ products, bundle = null, onClose, onSaved 
       ? bundle.items.map((it) => ({ product_id: String(it.product_id), qty: String(it.qty) }))
       : [{ product_id: '', qty: '1' }]
   );
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-
   const byId = byIdOf(products);
   const normal = rows.reduce((s, r) => {
     const p = byId[r.product_id];
@@ -31,28 +28,20 @@ export default function BundleModal({ products, bundle = null, onClose, onSaved 
     setRows(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   }
 
-  async function save(e) {
-    e.preventDefault();
+  async function save() {
     const items = rows
       .filter((r) => r.product_id && parseFloat(r.qty) > 0)
       .map((r) => ({ product_id: r.product_id, qty: parseFloat(r.qty) }));
-    if (!items.length) return setErr('Pilih minimal 1 barang untuk isi paket.');
-    setBusy(true);
-    setErr('');
-    try {
-      const body = JSON.stringify({ name, price, items });
-      if (editing) await api(`/api/bundles/${bundle.id}`, { method: 'PUT', body });
-      else await api('/api/bundles', { method: 'POST', body });
-      onSaved();
-    } catch (e2) {
-      if (!e2.authRequired) setErr(e2.message);
-      setBusy(false);
-    }
+    if (!items.length) throw new Error('Pilih minimal 1 barang untuk isi paket.');
+    const body = JSON.stringify({ name, price, items });
+    if (editing) await api(`/api/bundles/${bundle.id}`, { method: 'PUT', body });
+    else await api('/api/bundles', { method: 'POST', body });
+    onSaved();
   }
 
   return (
-    <Modal as="form" onSubmit={save} onClose={busy ? () => {} : onClose} label={editing ? 'Edit Paket / Set Barang' : 'Buat Paket / Set Barang'} wide>
-      <h2>{editing ? 'Edit Paket / Set Barang' : 'Buat Paket / Set Barang'}</h2>
+    <FormModal title={editing ? 'Edit Paket / Set Barang' : 'Buat Paket / Set Barang'} wide
+      submitLabel={editing ? 'Simpan Perubahan' : 'Simpan Paket'} submitDisabled={!products.length} onSubmit={save} onClose={onClose}>
       {!products.length && <div className="errtext">Tambahkan barang dulu, baru bisa membuat paket.</div>}
 
       <label className="lbl" htmlFor="b-name">Nama paket</label>
@@ -90,13 +79,6 @@ export default function BundleModal({ products, bundle = null, onClose, onSaved 
         </div>
       )}
 
-      {err && <div className="errtext" role="alert">{err}</div>}
-      <div className="modal-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || !products.length}>
-          {busy ? 'Menyimpan...' : editing ? 'Simpan Perubahan' : 'Simpan Paket'}
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>Batal</button>
-      </div>
-    </Modal>
+    </FormModal>
   );
 }

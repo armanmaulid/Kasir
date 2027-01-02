@@ -3,46 +3,34 @@
 import { useRef, useState } from 'react';
 import { api } from '@/client/api.js';
 import { newRequestId } from '@/client/cart-store.js';
-import Modal from '@/components/Modal.js';
+import FormModal from '@/components/FormModal.js';
 import { DecimalInput } from '@/components/NumberInput.js';
 import { fmtQty } from '@/lib/format.js';
 
 export default function RestockModal({ product, onClose, onDone }) {
   const [qty, setQty] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const requestId = useRef(''); // dipakai ulang selama jendela ini terbuka
 
-  async function save(e) {
-    e.preventDefault();
+  async function save() {
     const v = parseFloat(qty);
-    if (!Number.isFinite(v) || v <= 0) { setErr('Masukkan jumlah lebih dari 0.'); return; }
-    setBusy(true);
-    setErr('');
+    if (!Number.isFinite(v) || v <= 0) throw new Error('Masukkan jumlah lebih dari 0.');
     if (!requestId.current) requestId.current = newRequestId();
     try {
       const r = await api(`/api/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ add: v, requestId: requestId.current }) });
       onDone(r.repeated ? r.added : null);
-    } catch (e2) {
-      if (!e2.authRequired) setErr(e2.unknown ? 'Belum ada jawaban dari server. Tekan "Tambah Stok" lagi, tidak akan dobel.' : e2.message);
-      setBusy(false);
+    } catch (e) {
+      if (e.unknown) e.message = 'Belum ada jawaban dari server. Tekan "Tambah Stok" lagi, tidak akan dobel.';
+      throw e;
     }
   }
 
   return (
-    <Modal as="form" onSubmit={save} onClose={busy ? () => {} : onClose} label={`Tambah stok ${product.name}`}>
-      <h2>Tambah Stok</h2>
+    <FormModal title="Tambah Stok" label={`Tambah stok ${product.name}`} submitLabel="+ Tambah Stok" onSubmit={save} onClose={onClose}>
       <p className="dialog-msg">
         <strong>{product.name}</strong> — stok sekarang {fmtQty(product.stock)} {product.unit}.
       </p>
       <label className="lbl" htmlFor="restock-qty">Jumlah tambahan ({product.unit})</label>
-      <DecimalInput id="restock-qty" required value={qty}
-        placeholder="Mis. 10" onChange={(v) => { setQty(v); if (err) setErr(''); }} />
-      {err && <div className="errtext" role="alert">{err}</div>}
-      <div className="modal-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Menyimpan...' : '+ Tambah Stok'}</button>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={onClose}>Batal</button>
-      </div>
-    </Modal>
+      <DecimalInput id="restock-qty" required value={qty} placeholder="Mis. 10" onChange={setQty} />
+    </FormModal>
   );
 }

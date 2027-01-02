@@ -147,13 +147,7 @@
   .on-wide { display: none; }
   .on-phone { display: inline; }
 
-  .paybar {
-    display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(var(--botnav-h) + 10px); z-index: 30;
-    align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 18px; border-radius: 18px;
-    background: linear-gradient(135deg, var(--brand-dark), var(--brand)); color: #fff; font-size: 14px; font-weight: 700;
-    box-shadow: 0 12px 28px rgba(8, 43, 30, .28);
-  }
-  .paybar strong { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .paybar { display: flex; bottom: calc(var(--botnav-h) + 10px); }
 }
 
 /* HP saat keyboard terbuka: rapatkan layar bayar. */

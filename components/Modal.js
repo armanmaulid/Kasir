@@ -3,13 +3,14 @@
 import { useEffect, useRef } from 'react';
 
 // Pembungkus modal: role dialog, fokus awal, focus trap, Escape, dan klik overlay untuk menutup.
-export default function Modal({ onClose, label, wide = false, as: Tag = 'div', onSubmit, boxClassName = '', children }) {
+// guard=false: tutup tanpa bertanya (isiannya disimpan oleh pemanggil).
+export default function Modal({ onClose, label, wide = false, guard = true, as: Tag = 'div', onSubmit, boxClassName = '', children }) {
   const ref = useRef(null);
   const dirty = useRef(false);
   const closeRef = useRef(onClose);
   // Ketuk di luar / Escape: kalau sudah ada isian, tanya dulu.
   closeRef.current = () => {
-    if (dirty.current && !window.confirm('Isian belum disimpan. Tutup tanpa menyimpan?')) return;
+    if (guard && dirty.current && !window.confirm('Isian belum disimpan. Tutup tanpa menyimpan?')) return;
     onClose?.();
   };
 

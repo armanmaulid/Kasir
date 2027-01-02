@@ -8,11 +8,14 @@ import Icon from '@/components/Icons.js';
 import Receipt from '@/components/Receipt.js';
 import SaleLines from '@/components/SaleLines.js';
 import ConfirmDialog from '@/components/ConfirmDialog.js';
+import EmptyState from '@/components/EmptyState.js';
+import LowStockAlert from '@/components/LowStockAlert.js';
+import { useLowStock } from '@/client/low-stock.js';
 import { rp, fmtTime, periodLabel } from '@/lib/format.js';
 import TodaySummary from './TodaySummary.js';
 
 const TABS = [
-  { key: 'day', label: 'Harian', hint: '31 hari terakhir yang memiliki transaksi' },
+  { key: 'day', label: 'Harian', hint: '31 hari terakhir yang ada transaksinya' },
   { key: 'week', label: 'Mingguan', hint: '26 minggu terakhir (mulai hari Senin)' },
   { key: 'month', label: 'Bulanan', hint: '24 bulan terakhir' },
   { key: 'year', label: 'Tahunan', hint: '10 tahun terakhir' }
@@ -35,6 +38,7 @@ function Stat({ tone, icon, label, value }) {
 export default function RiwayatPage() {
   const { user, store, refreshStore } = useStaff();
   const isAdmin = user.role === 'admin';
+  const low = useLowStock();
   const [period, setPeriod] = useState('day');
   const report = useApi('/api/reports?period=' + period);
   const [actionError, setActionError] = useState('');
@@ -105,22 +109,21 @@ export default function RiwayatPage() {
           </div>
         </div>
 
-        {isAdmin && <TodaySummary key={version} />}
+        {isAdmin && <LowStockAlert low={low} />}
 
+        <p className="history-hint">Ringkasan {tab.hint}:</p>
         <div className="stats">
           <Stat tone="emerald" icon="wallet" label="Total Omzet" value={rp(sum.total)} />
           <Stat tone="amber" icon="receipt" label="Transaksi" value={sum.count} />
           <Stat tone="sky" icon="chart" label="Rata-rata / transaksi" value={rp(sum.count ? sum.total / sum.count : 0)} />
         </div>
-        <p className="history-hint">Menampilkan data {tab.hint}.</p>
+
+        {isAdmin && <TodaySummary key={version} />}
 
         <section className="panel history-panel">
-          {report.loading && <div className="empty-state"><div className="empty-icon"><Icon name="receipt" size={24} /></div><div><strong>Memuat laporan...</strong><p>Mengambil data penjualan dari server.</p></div></div>}
+          {report.loading && <EmptyState icon="receipt" title="Memuat laporan...">Mengambil data penjualan dari server.</EmptyState>}
           {!report.loading && !rows.length && (
-            <div className="empty-state">
-              <div className="empty-icon"><Icon name="receipt" size={26} /></div>
-              <div><strong>Belum ada penjualan</strong><p>Transaksi yang selesai akan muncul di sini.</p></div>
-            </div>
+            <EmptyState icon="receipt" title="Belum ada penjualan">Transaksi yang selesai akan muncul di sini.</EmptyState>
           )}
 
           {rows.map((row) => {
