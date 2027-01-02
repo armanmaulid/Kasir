@@ -72,7 +72,7 @@ npm run dev                  # buka http://localhost:3000
 | `client/` | Kode browser tanpa tampilan: panggilan API, cache, keranjang, lebar panel. |
 | `lib/` | Aturan dan format yang dipakai browser maupun server (stok paket, rupiah, struk, pesan WA). |
 | `server/` | Database, login, hak akses, dan query. Jangan diimpor dari komponen. |
-| `styles/` | CSS per bagian. Urutan impornya ada di `app/layout.js`. |
+| `styles/` | CSS per bagian. Urutan impornya ada di `app/layout.js`. Warna dan sudut tema ada di awal `base.css`; warna latar bergelombang di `components/WaveBackground.js`. |
 | `tests/` | Tes aturan di `lib/` dan `server/validate.js`: `npm test`. |
 
 Menambah halaman staf: buat `app/(staff)/nama/page.js` lalu daftarkan di `components/nav.js`.

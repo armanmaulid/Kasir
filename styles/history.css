@@ -1,12 +1,12 @@
 /* ---------- History page ---------- */
 .history-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-.segmented { display: inline-flex; gap: 4px; padding: 4px; border-radius: 13px; background: #e7ece7; }
-.seg-btn { padding: 8px 16px; min-height: 36px; border-radius: 10px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 700; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
-.seg-btn:hover { background: rgba(255, 255, 255, .55); }
-.seg-btn.active { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 3px rgba(15, 30, 22, .1); }
+.segmented { display: inline-flex; gap: 4px; padding: 5px; border-radius: var(--pill); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-sm); }
+.seg-btn { padding: 8px 16px; min-height: 36px; border-radius: var(--pill); background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 700; white-space: nowrap; transition: background .15s, color .15s, box-shadow .15s; }
+.seg-btn:hover { background: var(--surface); }
+.seg-btn.active { background: var(--brand); color: #fff; box-shadow: 0 4px 12px var(--brand-glow); }
 
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
-.stat { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.stat { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .stat-icon { width: 40px; height: 40px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
 .tone-emerald { background: var(--brand-soft); color: var(--brand-dark); }
 .tone-amber { background: var(--amber-soft); color: var(--amber); }
@@ -17,18 +17,18 @@
 .today-panel { margin-bottom: 14px; }
 @media (min-width: 641px) { .history-panel { padding: 10px; } }
 
-.period { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.period { margin-bottom: 8px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--glass); transition: border-color .15s, box-shadow .15s; }
 .period:last-child { margin-bottom: 0; }
-.period.open { border-color: #cfdfd4; box-shadow: var(--shadow-sm); }
-.period-head { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 14px; background: #fff; color: var(--ink); text-align: left; font-weight: 600; }
-.period-head:hover { background: var(--surface-2); }
+.period.open { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+.period-head { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 14px; background: transparent; color: var(--ink); text-align: left; font-weight: 600; }
+.period-head:hover { background: var(--surface); }
 .period-head.open { background: var(--brand-softer); }
 .p-label { font-size: 14px; font-weight: 700; }
 .p-count { font-size: 12.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .p-total { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p-chevron { display: inline-flex; color: var(--muted); transition: transform .18s; }
 .period-head.open .p-chevron, .tx-head[aria-expanded="true"] .p-chevron { transform: rotate(90deg); }
-.tx-list { padding: 4px 14px 8px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.tx-list { padding: 4px 14px 8px; border-top: 1px solid var(--line); }
 .tx-loading { padding: 14px 2px; font-size: 13px; color: var(--muted); }
 .tx { border-bottom: 1px solid var(--line); }
 .tx:last-child { border-bottom: 0; }

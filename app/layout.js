@@ -1,4 +1,5 @@
 // Urutan berkas gaya menentukan aturan mana yang menang: jangan diacak.
+import WaveBackground from '@/components/WaveBackground.js';
 import '@/styles/base.css';
 import '@/styles/shell.css';
 import '@/styles/components.css';
@@ -17,12 +18,15 @@ export const metadata = {
 };
 
 // resizes-content: di Android, halaman mengecil saat keyboard muncul sehingga tombol bayar tidak tertutup.
-export const viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content', themeColor: '#123d28' };
+export const viewport = { width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content', themeColor: '#dce6fd' };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        <WaveBackground />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,4 +1,6 @@
 @media print {
+  html { background: #fff !important; }
+  .wave-bg { display: none !important; }
   .no-print, .shop-foot a, .botnav, .paybar { display: none !important; }
   /* Kalau struk sedang terbuka, cetak struknya saja (tanpa halaman kosong tambahan). */
   body:has(.receipt-print) *:not(:has(.receipt-print)):not(.receipt-print):not(.receipt-print *) { display: none !important; }

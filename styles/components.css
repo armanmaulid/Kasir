@@ -1,5 +1,5 @@
 /* ---------- Panel ---------- */
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); }
+.panel { background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm); }
 .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .panel-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
 .panel-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--muted); }
@@ -7,12 +7,11 @@
 /* ---------- Search ---------- */
 .search-box { position: relative; display: flex; align-items: center; margin-bottom: 14px; color: var(--muted); }
 .search-box > svg { position: absolute; left: 13px; pointer-events: none; }
-.search-box input { padding: 11px 40px 11px 40px; border-radius: 12px; background: var(--surface-2); border-color: var(--line); }
-.search-box input:focus { background: #fff; }
+.search-box input { padding: 11px 40px 11px 40px; border-radius: var(--pill); background: var(--surface); border-color: var(--line); }
 .search-clear {
   position: absolute; right: 7px; width: 28px; height: 28px; padding: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 8px; color: var(--muted);
+  border-radius: 50%; color: var(--muted);
 }
 .search-clear:hover { background: var(--line); color: var(--ink); }
 
@@ -21,15 +20,15 @@
 .product-card {
   display: flex; flex-direction: column; gap: 10px; min-width: 0;
   padding: 14px; border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--glass);
   transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.product-card:hover { border-color: #c9d8cd; box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.product-card:hover { border-color: var(--glass-line); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
 .product-card.is-out { opacity: .72; }
 .product-thumb {
-  width: 42px; height: 42px; flex: none; border-radius: 12px;
+  width: 42px; height: 42px; flex: none; border-radius: 14px;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #e7f3ec, #d5e9dd);
+  background: var(--brand-tint);
   color: var(--brand-dark); font-weight: 800; font-size: 13px;
 }
 .product-thumb.bundle { background: var(--amber-soft); color: #8a5a12; }
@@ -45,21 +44,21 @@ img.product-thumb { object-fit: cover; }
 }
 .stock-pill.low { background: var(--amber-soft); color: #8a5a12; }
 .stock-pill.out { background: var(--danger-soft); color: var(--danger); }
-.add-btn { flex: 1; min-height: 38px; padding: 8px 12px; font-size: 13px; border-radius: 11px; }
+.add-btn { flex: 1; min-height: 38px; padding: 8px 12px; font-size: 13px; }
 
 /* Bar mengambang di bawah layar: bayar di kasir, lanjut pesan di toko online. */
 .floatbar {
   position: fixed; left: 12px; right: 12px; z-index: 30;
-  align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 18px; border-radius: 18px;
+  align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 0 22px; border-radius: var(--pill);
   background: linear-gradient(135deg, var(--brand-dark), var(--brand)); color: #fff; font-size: 14px; font-weight: 700;
-  box-shadow: 0 12px 28px rgba(8, 43, 30, .28);
+  box-shadow: 0 12px 28px rgba(8, 60, 140, .3);
 }
 .floatbar strong { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
 
 .empty-state {
   display: flex; align-items: center; gap: 14px; padding: 18px;
   border: 1px dashed var(--line-strong); border-radius: var(--radius);
-  background: var(--surface-2); color: var(--muted);
+  background: var(--glass); color: var(--muted);
 }
 .empty-state .empty-icon {
   width: 46px; height: 46px; flex: none; border-radius: 13px;
@@ -71,9 +70,9 @@ img.product-thumb { object-fit: cover; }
 .empty-state .btn { margin-left: auto; flex: none; }
 
 /* ---------- Modals & misc ---------- */
-.overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 25, 17, .55); animation: fadeIn .15s ease-out; }
+.overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(18, 26, 54, .45); animation: fadeIn .15s ease-out; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.box { width: 100%; max-width: 400px; max-height: 90vh; overflow: auto; padding: 22px; background: var(--surface); border-radius: 20px; box-shadow: 0 24px 70px rgba(8, 25, 17, .28); animation: popIn .18s ease-out; }
+.box { width: 100%; max-width: 400px; max-height: 90vh; overflow: auto; padding: 22px; background: var(--surface); border-radius: 28px; box-shadow: 0 24px 70px rgba(18, 26, 54, .3); animation: popIn .18s ease-out; }
 @keyframes popIn { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
 .box.wide { max-width: 520px; }
 .box.receipt-print { max-width: 380px; }
@@ -97,7 +96,7 @@ form.box > .modal-actions, .box.sticky > .modal-actions { position: sticky; bott
 .dialog-msg { margin: 0 0 2px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
 .dialog-msg strong { color: var(--ink); }
 .errbar { margin: 0 28px 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid #f3d2cd; background: var(--danger-soft); color: var(--danger); font-size: 13px; text-align: center; }
-.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 200; max-width: calc(100vw - 24px); padding: 11px 16px; border-radius: 12px; background: #15251d; color: #fff; font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 10px 30px rgba(8, 25, 17, .28); cursor: pointer; animation: toastIn .2s ease-out; }
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 200; max-width: calc(100vw - 24px); padding: 11px 16px; border-radius: var(--pill); background: #151c30; color: #fff; font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 10px 30px rgba(18, 26, 54, .3); cursor: pointer; animation: toastIn .2s ease-out; }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .toast.error { background: var(--danger); }
 .bundle-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
@@ -133,10 +132,10 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 .row-actions .push-right { margin-left: auto; }
 
 /* ---------- Splash ---------- */
-.splash { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--bg); }
+.splash { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
 .splash-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .splash-name { font-size: 18px; font-weight: 800; letter-spacing: .05em; }
-.splash-spin { width: 26px; height: 26px; margin-top: 4px; border-radius: 50%; border: 3px solid #d9e5dc; border-top-color: var(--brand); animation: spin .8s linear infinite; }
+.splash-spin { width: 26px; height: 26px; margin-top: 4px; border-radius: 50%; border: 3px solid var(--line-strong); border-top-color: var(--brand); animation: spin .8s linear infinite; }
 .splash-inner p { margin: 0; font-size: 13px; color: var(--muted); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -145,12 +144,12 @@ hr { border: 0; border-top: 1px dashed var(--line-strong); margin: 12px 0; }
 }
 
 @media (max-width: 640px) {
-  .panel { padding: 14px; border-radius: 18px; }
+  .panel { padding: 14px; border-radius: 22px; }
   .panel-title { font-size: 16px; }
   .empty-state { flex-wrap: wrap; }
   .empty-state .btn { margin-left: 0; }
   .form-row { grid-template-columns: 1fr; }
-  .box { padding: 18px; border-radius: 18px; }
+  .box { padding: 18px; border-radius: 24px; }
   form.box > .modal-actions, .box.sticky > .modal-actions { bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px 18px; }
   .errbar { margin: 0 14px 10px; }
 }

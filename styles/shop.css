@@ -8,8 +8,8 @@
 .shop-grid .add-btn { flex: none; margin-top: auto; min-height: 44px; }
 .shop-grid .pname { min-height: 2.6em; overflow-wrap: anywhere; }
 .shop-grid .pprice span { white-space: nowrap; }
-.shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
-.shop-noimg { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #e7f3ec, #d5e9dd); color: var(--brand-dark); font-weight: 800; font-size: 28px; }
+.shop-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
+.shop-noimg { display: flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand-dark); font-weight: 800; font-size: 28px; }
 .stepper { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
 .stepper .btn { min-width: 44px; min-height: 44px; font-size: 18px; }
 .shop-foot { margin-top: 28px; text-align: center; color: var(--muted); font-size: 13px; }
